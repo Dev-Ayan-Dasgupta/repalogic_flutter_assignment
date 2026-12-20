@@ -10,6 +10,7 @@ import 'core/app_config.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final localStore = await StorageBootstrap.initialize();
+  final settingsStore = await SettingsLocalStore.initialize();
   final tokenStore = SecureTokenStore();
   late final AuthCubit authCubit;
   final network = NetworkClient(
@@ -29,5 +30,11 @@ Future<void> main() async {
     local: LeadLocalDataSource(localStore),
   );
   authCubit = AuthCubit(authRepository)..restore();
-  runApp(TyriosApp(authCubit: authCubit, leadRepository: leadRepository));
+  runApp(
+    TyriosApp(
+      authCubit: authCubit,
+      leadRepository: leadRepository,
+      settingsStore: settingsStore,
+    ),
+  );
 }

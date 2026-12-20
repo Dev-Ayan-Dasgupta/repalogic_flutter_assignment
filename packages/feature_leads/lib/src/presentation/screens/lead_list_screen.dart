@@ -67,6 +67,11 @@ class _LeadListScreenState extends State<LeadListScreen> {
           title: Text(strings.leadsTitle),
           actions: [
             IconButton(
+              tooltip: 'Settings',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => context.push('/settings'),
+            ),
+            IconButton(
               tooltip: strings.logout,
               icon: const Icon(Icons.logout_rounded),
               onPressed: _confirmLogout,
@@ -87,7 +92,8 @@ class _LeadListScreenState extends State<LeadListScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: TextField(
                 controller: _search,
-                onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+                onTapOutside: (_) =>
+                    FocusManager.instance.primaryFocus?.unfocus(),
                 onChanged: (value) {
                   _debounce?.cancel();
                   _debounce = Timer(
@@ -217,7 +223,7 @@ class _LeadListScreenState extends State<LeadListScreen> {
             (lead) => Card(
               margin: const EdgeInsets.only(bottom: 10),
               elevation: 0,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -231,7 +237,10 @@ class _LeadListScreenState extends State<LeadListScreen> {
                   padding: const EdgeInsets.only(top: 5),
                   child: Text(
                     '${lead.company}  ·  ${lead.phone}\n${lead.assignedTo}',
-                    style: const TextStyle(height: 1.5, color: AppColors.muted),
+                    style: TextStyle(
+                      height: 1.5,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 trailing: LeadStatusPill(

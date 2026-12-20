@@ -4,11 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:feature_auth/feature_auth.dart';
 import 'package:feature_leads/feature_leads.dart';
+import 'package:core_storage/core_storage.dart';
+
+import '../../features/settings/settings_screen.dart';
 
 class AppRouter {
   static GoRouter create({
     required AuthCubit authCubit,
     required LeadRepository leadRepository,
+    required ValueChanged<ThemeMode> onThemeModeChanged,
+    required ValueChanged<Locale> onLocaleChanged,
+    required Locale Function() getLocale,
+    required ThemeMode Function() getThemeMode,
+    required SettingsLocalStore settingsStore,
   }) {
     final refresh = _RouterRefresh(authCubit);
     return GoRouter(
@@ -43,6 +51,23 @@ class AppRouter {
               ),
               repository: leadRepository,
               onLogout: () => authCubit.logout(),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/settings',
+          builder: (context, state) {
+            final auth = authCubit.state;
+            if (auth is! AuthSignedIn) return const SizedBox.shrink();
+            return SettingsScreen(
+              email: auth.user.email,
+              role: auth.user.role.name,
+              onLogout: () => authCubit.logout(),
+              locale: getLocale(),
+              themeMode: getThemeMode(),
+              onThemeModeChanged: onThemeModeChanged,
+              onLocaleChanged: onLocaleChanged,
+              settingsStore: settingsStore,
             );
           },
         ),
