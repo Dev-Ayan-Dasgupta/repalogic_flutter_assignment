@@ -2,7 +2,6 @@ import 'dart:math';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:uuid/uuid.dart';
 
 import 'api_constants.dart';
 
@@ -47,7 +46,9 @@ class MockApiInterceptor extends Interceptor {
     const reps = ['rep1@tyrios.test', 'rep2@tyrios.test'];
     for (var i = 0; i < 30; i++) {
       final rep = reps[i % reps.length];
-      final id = const Uuid().v4();
+      // Stable IDs let the device cache match edits to the same demo leads
+      // after the in-process mock backend is recreated on app restart.
+      final id = 'demo-lead-${i + 1}';
       _leads[id] = _MockLead(
         id,
         'Retail customer ${i + 1}',

@@ -30,12 +30,23 @@ class LeadRepositoryImpl implements LeadRepository {
   }) async {
     try {
       final response = await _getLeadsWithRetry(page: page, query: query);
-      await local.cacheLeads(response.items);
+      final cachedById = {for (final lead in local.cachedLeads) lead.id: lead};
+      final serverItems = response.items
+          .map((serverLead) {
+            final cached = cachedById[serverLead.id];
+            // The demo server is recreated on process restart. Keep a newer local
+            // version when the freshly seeded server has fallen back to v1.
+            return cached != null && cached.version > serverLead.version
+                ? cached
+                : serverLead;
+          })
+          .toList(growable: false);
+      await local.cacheLeads(serverItems);
       final pending = local.pendingOperations
           .map((operation) => operation.lead.toEntity())
           .where((lead) => _isVisibleTo(lead, actor, query));
       final merged = <String, Lead>{
-        for (final model in response.items) model.id: model.toEntity(),
+        for (final model in serverItems) model.id: model.toEntity(),
         for (final lead in pending) lead.id: lead,
       };
       return LeadPage(
