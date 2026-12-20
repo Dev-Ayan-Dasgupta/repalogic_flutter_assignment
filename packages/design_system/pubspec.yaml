@@ -1,0 +1,10 @@
+name: design_system
+description: Shared TYRIOS app colors, theme and reusable widgets.
+version: 1.0.0
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.13.4
+dependencies:
+  flutter:
+    sdk: flutter

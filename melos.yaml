@@ -1,0 +1,14 @@
+name: repalogic_field_sales
+packages:
+  - .
+  - packages/**
+
+scripts:
+  analyze:
+    run: dart analyze .
+    description: Analyze the app and workspace packages.
+  test:
+    run: flutter test
+    packageFilters:
+      dirExists: test
+    description: Run all workspace tests.

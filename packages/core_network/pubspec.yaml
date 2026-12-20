@@ -1,0 +1,14 @@
+name: core_network
+description: Shared Dio client, API failures and in-repo mock API.
+version: 1.0.0
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.13.4
+dependencies:
+  dio: ^5.9.0
+  equatable: ^2.0.7
+  uuid: ^4.5.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

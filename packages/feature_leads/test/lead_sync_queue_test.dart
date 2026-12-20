@@ -1,0 +1,103 @@
+import 'dart:typed_data';
+
+import 'package:core_storage/core_storage.dart';
+import 'package:core_network/core_network.dart';
+import 'package:dio/dio.dart';
+import 'package:feature_leads/feature_leads.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockBox extends Mock implements Box<dynamic> {}
+
+class _ConflictAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => ResponseBody.fromString(
+    '{"message":"stale version"}',
+    409,
+    headers: {
+      Headers.contentTypeHeader: ['application/json'],
+    },
+  );
+  @override
+  void close({bool force = false}) {}
+}
+
+void main() {
+  test('a rep cannot queue a Won lead from the data layer', () async {
+    final leads = _MockBox();
+    final queue = _MockBox();
+    final repository = LeadRepositoryImpl(
+      dio: Dio(BaseOptions(baseUrl: 'https://test.local')),
+      localStore: LeadLocalStore(leads: leads, queue: queue),
+    );
+    final lead = Lead(
+      id: 'lead-1',
+      name: 'Sample',
+      company: 'Store',
+      phone: '9876543210',
+      status: LeadStatus.won,
+      assignedTo: 'rep1@tyrios.test',
+      version: 1,
+      updatedAt: DateTime.utc(2026),
+    );
+
+    await expectLater(
+      repository.saveLead(
+        lead: lead,
+        actor: const LeadActor(email: 'rep1@tyrios.test', isManager: false),
+        isNew: false,
+      ),
+      throwsA(isA<ValidationFailure>()),
+    );
+    verifyNever(() => leads.put(any(), any()));
+    verifyNever(() => queue.put(any(), any()));
+  });
+
+  test(
+    'a 409 keeps the local operation and records it as a conflict',
+    () async {
+      final leads = _MockBox();
+      final queue = _MockBox();
+      const operation = {
+        'operationId': 'edit:lead-1',
+        'type': 'edit',
+        'conflict': false,
+        'attempts': 0,
+        'payload': {
+          'id': 'lead-1',
+          'name': 'Updated name',
+          'company': 'Store',
+          'phone': '9876543210',
+          'status': 'contacted',
+          'assignedTo': 'rep1@tyrios.test',
+          'version': 1,
+          'updatedAt': '2026-01-01T00:00:00Z',
+        },
+      };
+      when(() => queue.values).thenReturn([operation]);
+      when(() => queue.put(any(), any())).thenAnswer((_) async {});
+      final dio = Dio(BaseOptions(baseUrl: 'https://test.local'))
+        ..httpClientAdapter = _ConflictAdapter();
+      final repository = LeadRepositoryImpl(
+        dio: dio,
+        localStore: LeadLocalStore(leads: leads, queue: queue),
+      );
+
+      final summary = await repository.syncPending(
+        const LeadActor(email: 'rep1@tyrios.test', isManager: false),
+      );
+
+      expect(summary.conflicts, 1);
+      final recorded =
+          verify(() => queue.put('edit:lead-1', captureAny())).captured.single
+              as Map;
+      expect(recorded['conflict'], true);
+      expect((recorded['payload'] as Map)['name'], 'Updated name');
+    },
+  );
+}
