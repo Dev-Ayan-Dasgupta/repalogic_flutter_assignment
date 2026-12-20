@@ -18,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _loginAttempted = false;
+  bool _passwordVisible = false;
 
   @override
   void dispose() {
@@ -88,7 +89,20 @@ class _LoginScreenState extends State<LoginScreen> {
                           AppTextField(
                             label: strings.password,
                             controller: _password,
-                            obscureText: true,
+                            obscureText: !_passwordVisible,
+                            suffixIcon: IconButton(
+                              tooltip: _passwordVisible
+                                  ? 'Hide password'
+                                  : 'Show password',
+                              onPressed: () => setState(
+                                () => _passwordVisible = !_passwordVisible,
+                              ),
+                              icon: Icon(
+                                _passwordVisible
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                            ),
                             validator: (value) =>
                                 value != null && value.isNotEmpty
                                 ? null

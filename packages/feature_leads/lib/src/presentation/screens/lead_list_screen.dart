@@ -87,6 +87,7 @@ class _LeadListScreenState extends State<LeadListScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: TextField(
                 controller: _search,
+                onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                 onChanged: (value) {
                   _debounce?.cancel();
                   _debounce = Timer(

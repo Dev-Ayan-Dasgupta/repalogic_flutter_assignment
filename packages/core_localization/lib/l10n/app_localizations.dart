@@ -274,11 +274,40 @@ abstract class AppLocalizations {
   /// **'Your session expired. Please sign in again.'**
   String get sessionExpired;
 
+  /// No description provided for @loginSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in successfully.'**
   String get loginSuccess;
+
+  /// No description provided for @confirmLogoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
   String get confirmLogoutTitle;
+
+  /// No description provided for @confirmLogoutMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll need to sign in again to access your leads.'**
   String get confirmLogoutMessage;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
   String get cancel;
+
+  /// No description provided for @confirmLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
   String get confirmLogout;
+
+  /// No description provided for @managerOnlyStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Only managers can mark leads Won or Lost.'**
   String get managerOnlyStatus;
 }
 
