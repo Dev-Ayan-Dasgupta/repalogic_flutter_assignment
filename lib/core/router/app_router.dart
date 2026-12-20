@@ -23,11 +23,26 @@ class AppRouter {
       initialLocation: '/login',
       refreshListenable: refresh,
       redirect: (context, state) {
+        // Custom scheme links place "leads" in the URI host: tyrios://leads/{id}.
+        if (state.uri.scheme == 'tyrios' && state.uri.host == 'leads') {
+          final id = state.uri.pathSegments.isEmpty
+              ? ''
+              : state.uri.pathSegments.first;
+          if (id.isNotEmpty) return '/leads/${Uri.encodeComponent(id)}';
+        }
         final auth = authCubit.state;
         final atLogin = state.matchedLocation == '/login';
         if (auth is AuthChecking) return null;
-        if (auth is AuthSignedOut && !atLogin) return '/login';
-        if (auth is AuthSignedIn && atLogin) return '/leads';
+        if (auth is AuthSignedOut && !atLogin) {
+          return Uri(
+            path: '/login',
+            queryParameters: {'from': state.uri.path},
+          ).toString();
+        }
+        if (auth is AuthSignedIn && atLogin) {
+          final from = state.uri.queryParameters['from'];
+          return from != null && from.startsWith('/leads/') ? from : '/leads';
+        }
         return null;
       },
       routes: [
@@ -91,23 +106,64 @@ class AppRouter {
           path: '/leads/:id',
           builder: (context, state) {
             final auth = authCubit.state;
-            final lead = state.extra as Lead?;
-            if (auth is! AuthSignedIn || lead == null) {
+            if (auth is! AuthSignedIn) {
               return const SizedBox.shrink();
             }
-            return LeadFormScreen(
-              actor: LeadActor(
-                email: auth.user.email,
-                isManager: auth.user.role == UserRole.manager,
-              ),
+            final actor = LeadActor(
+              email: auth.user.email,
+              isManager: auth.user.role == UserRole.manager,
+            );
+            return _LeadLinkScreen(
+              id: state.pathParameters['id']!,
+              actor: actor,
               repository: leadRepository,
-              lead: lead,
             );
           },
         ),
       ],
     );
   }
+}
+
+class _LeadLinkScreen extends StatelessWidget {
+  const _LeadLinkScreen({
+    required this.id,
+    required this.actor,
+    required this.repository,
+  });
+  final String id;
+  final LeadActor actor;
+  final LeadRepository repository;
+
+  Future<Lead?> _load() async {
+    for (var page = 1; page <= 100; page++) {
+      final result = await repository.getLeads(
+        actor: actor,
+        page: page,
+        forceRefresh: true,
+      );
+      for (final lead in result.items) {
+        if (lead.id == id) return lead;
+      }
+      if (!result.hasMore || result.isOffline) break;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Lead?>(
+    future: _load(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      final lead = snapshot.data;
+      if (lead == null) {
+        return const Scaffold(body: Center(child: Text('Lead not found')));
+      }
+      return LeadFormScreen(actor: actor, repository: repository, lead: lead);
+    },
+  );
 }
 
 class _RouterRefresh extends ChangeNotifier {

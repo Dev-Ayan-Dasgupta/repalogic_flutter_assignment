@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:design_system/design_system.dart';
@@ -235,12 +236,48 @@ class _LeadListScreenState extends State<LeadListScreen> {
                 ),
                 subtitle: Padding(
                   padding: const EdgeInsets.only(top: 5),
-                  child: Text(
-                    '${lead.company}  ·  ${lead.phone}\n${lead.assignedTo}',
-                    style: TextStyle(
-                      height: 1.5,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${lead.company}  ·  ${lead.phone}\n${lead.assignedTo}',
+                        style: TextStyle(
+                          height: 1.5,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'ID: ${lead.id}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            tooltip: 'Copy lead ID',
+                            icon: const Icon(Icons.copy, size: 18),
+                            onPressed: () async {
+                              await Clipboard.setData(
+                                ClipboardData(text: lead.id),
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Lead ID copied'),
+                                  ),
+                                );
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
                 trailing: LeadStatusPill(

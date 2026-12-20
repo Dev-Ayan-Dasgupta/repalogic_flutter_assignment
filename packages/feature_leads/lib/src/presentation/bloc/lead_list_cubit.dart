@@ -85,6 +85,7 @@ class LeadListCubit extends Cubit<LeadListState> {
         query: nextQuery,
         forceRefresh: refresh,
       );
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: LeadLoadStatus.loaded,
@@ -100,6 +101,7 @@ class LeadListCubit extends Cubit<LeadListState> {
         ),
       );
     } catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: state.leads.isEmpty
@@ -130,11 +132,13 @@ class LeadListCubit extends Cubit<LeadListState> {
       updatedAt: now,
     );
     await _saveLead(lead: lead, actor: actor, isNew: true);
+    if (isClosed) return;
     emit(state.copyWith(leads: [lead, ...state.leads]));
   }
 
   Future<void> updateLead(Lead lead) async {
     await _saveLead(lead: lead, actor: actor, isNew: false);
+    if (isClosed) return;
     emit(
       state.copyWith(
         leads: [lead, ...state.leads.where((item) => item.id != lead.id)],
@@ -144,6 +148,7 @@ class LeadListCubit extends Cubit<LeadListState> {
 
   Future<void> sync() async {
     await _syncLeads(actor);
+    if (isClosed) return;
     emit(state.copyWith(conflicts: _repository.conflicts));
     await load(refresh: true);
   }
