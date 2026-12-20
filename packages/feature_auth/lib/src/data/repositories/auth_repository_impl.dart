@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:core_network/core_network.dart';
 import 'package:dio/dio.dart';
 
@@ -23,6 +25,9 @@ class AuthRepositoryImpl implements AuthRepository {
     );
     try {
       if (!storedTokens.isAccessTokenExpired()) return storedTokens.toEntity();
+      _demoLog(
+        'Saved access token expired; refreshing session during restore.',
+      );
       if (storedTokens.refreshToken.isEmpty) {
         await local.clearSession();
         return null;
@@ -32,8 +37,10 @@ class AuthRepositoryImpl implements AuthRepository {
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
       );
+      _demoLog('Session restore refresh succeeded.');
       return tokens.toEntity();
     } on DioException {
+      _demoLog('Session restore refresh failed; clearing saved session.');
       await local.clearSession();
       return null;
     } on FormatException {
@@ -72,5 +79,12 @@ class AuthRepositoryImpl implements AuthRepository {
         await Future<void>.delayed(Duration(milliseconds: 150 * (attempt + 1)));
       }
     }
+  }
+
+  void _demoLog(String message) {
+    assert(() {
+      developer.log(message, name: 'TYRIOS.auth');
+      return true;
+    }());
   }
 }

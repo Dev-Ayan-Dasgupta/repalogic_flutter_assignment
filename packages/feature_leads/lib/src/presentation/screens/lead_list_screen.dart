@@ -120,23 +120,6 @@ class _LeadListScreenState extends State<LeadListScreen> {
             Expanded(
               child: BlocBuilder<LeadListCubit, LeadListState>(
                 builder: (context, state) {
-                  if (state.isOffline) {
-                    return Column(
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          color: const Color(0xFFFFF1CC),
-                          padding: const EdgeInsets.symmetric(vertical: 9),
-                          child: Text(
-                            strings.offline,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.warning),
-                          ),
-                        ),
-                        Expanded(child: _content(state, strings)),
-                      ],
-                    );
-                  }
                   return _content(state, strings);
                 },
               ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
 
@@ -43,9 +44,11 @@ class AuthInterceptor extends Interceptor {
 
     String? token;
     try {
+      _demoLog('Access token rejected; requesting a refresh token.');
       token = await _refreshAccessToken();
       if (token == null) throw StateError('Refresh failed');
     } catch (_) {
+      _demoLog('Token refresh failed; clearing the session.');
       await tokenStore.clearTokens();
       await onSessionExpired();
       handler.next(err);
@@ -84,6 +87,7 @@ class AuthInterceptor extends Interceptor {
         accessToken: accessToken,
         refreshToken: newRefreshToken,
       );
+      _demoLog('Token refresh succeeded; retrying the original request.');
       completer.complete(accessToken);
       return accessToken;
     } catch (_) {
@@ -92,5 +96,12 @@ class AuthInterceptor extends Interceptor {
     } finally {
       _refreshCompleter = null;
     }
+  }
+
+  void _demoLog(String message) {
+    assert(() {
+      developer.log(message, name: 'TYRIOS.auth');
+      return true;
+    }());
   }
 }

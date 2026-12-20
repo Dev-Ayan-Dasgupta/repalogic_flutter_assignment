@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:core_network/core_network.dart';
 import 'package:dio/dio.dart';
 
@@ -95,7 +97,9 @@ class LeadRepositoryImpl implements LeadRepository {
   Future<SyncSummary> syncPending(LeadActor actor) async {
     var synced = 0;
     var conflictCount = 0;
-    for (final operation in local.pendingOperations) {
+    final operations = local.pendingOperations;
+    _demoLog('Sync started: ${operations.length} queued operation(s).');
+    for (final operation in operations) {
       if (operation.conflict) {
         conflictCount++;
         continue;
@@ -107,6 +111,7 @@ class LeadRepositoryImpl implements LeadRepository {
         await local.cacheLead(serverLead);
         await local.removeOperation(operation.operationId);
         synced++;
+        _demoLog('Queued ${operation.type} synced successfully.');
       } on DioException catch (error) {
         if (error.response?.statusCode == 409) {
           await local.enqueue(
@@ -116,15 +121,30 @@ class LeadRepositoryImpl implements LeadRepository {
             ),
           );
           conflictCount++;
+          _demoLog(
+            'Queued ${operation.type} has a version conflict (HTTP 409).',
+          );
           continue;
         }
         await local.enqueue(
           operation.copyWith(attempts: operation.attempts + 1),
         );
+        _demoLog(
+          'Queued ${operation.type} sync deferred; '
+          'HTTP ${error.response?.statusCode ?? 'network error'}.',
+        );
         break;
       }
     }
+    _demoLog('Sync finished: $synced synced, $conflictCount conflict(s).');
     return SyncSummary(synced: synced, conflicts: conflictCount);
+  }
+
+  void _demoLog(String message) {
+    assert(() {
+      developer.log(message, name: 'TYRIOS.sync');
+      return true;
+    }());
   }
 
   bool _isVisibleTo(Lead lead, LeadActor actor, String query) =>
