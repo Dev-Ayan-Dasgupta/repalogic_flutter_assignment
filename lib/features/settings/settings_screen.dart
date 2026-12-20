@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -82,11 +81,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             '${info?['model'] ?? 'Device'} · ${info?['osVersion'] ?? 'Unknown OS'} · App ${info?['appVersion'] ?? 'Unknown'}',
       );
     } on PlatformException {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _deviceSummary =
               AppLocalizations.of(context)?.deviceInfoUnavailable ?? '';
         });
+      }
     }
   }
 
@@ -492,16 +492,20 @@ class _LanguageScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
             child: Text(strings.chooseLanguage),
           ),
-          ..._languages.map((entry) {
-            final locale = Locale(entry.$1);
-            return RadioListTile<Locale>(
-              value: locale,
-              groupValue: selected,
-              title: Text(entry.$2),
-              subtitle: entry.$1 == 'en' ? null : Text(entry.$3),
-              onChanged: (value) => Navigator.of(context).pop(value),
-            );
-          }),
+          RadioGroup<Locale>(
+            groupValue: selected,
+            onChanged: (value) => Navigator.of(context).pop(value),
+            child: Column(
+              children: _languages.map((entry) {
+                final locale = Locale(entry.$1);
+                return RadioListTile<Locale>(
+                  value: locale,
+                  title: Text(entry.$2),
+                  subtitle: entry.$1 == 'en' ? null : Text(entry.$3),
+                );
+              }).toList(),
+            ),
+          ),
         ],
       ),
     );
