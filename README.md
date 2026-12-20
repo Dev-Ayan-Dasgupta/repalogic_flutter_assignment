@@ -65,3 +65,18 @@ Implemented: login/session restoration, role-aware lead list, search, pagination
 The backend is intentionally in-process and its state resets when the app process restarts. The offline lead cache and queued operations persist across restarts, but server-side demo state does not. The mock JWT is unsigned and must not be used outside this demo. iOS flavor schemes, deep links, and integration-test CI remain follow-up work.
 
 AI tools were used to assist with project scaffolding and implementation. The code and trade-offs should be reviewed and understood before the CTO walkthrough.
+# Crash reporting
+
+Crashlytics captures uncaught Flutter framework errors and uncaught asynchronous
+errors. Reports contain the exception category and stack trace; exception text is
+replaced with a generic message to avoid uploading values that may contain
+personal data. The app does not add account identifiers, custom keys, or
+user-action breadcrumbs to reports.
+
+To activate reporting, register the Android and iOS app IDs with your Firebase
+project and run `flutterfire configure`. Keep the resulting platform config out
+of source control when it contains environment-specific project details. Android
+Gradle Crashlytics and Google Services plugins activate when a root or flavor
+`google-services.json` is present. Firebase initialization is skipped when
+platform configuration is missing, so the app can still run without reporting.
+

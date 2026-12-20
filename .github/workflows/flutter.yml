@@ -28,7 +28,10 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --release --flavor dev --dart-define=APP_FLAVOR=dev
+      - name: Build dev APK
+        run: flutter build apk --release --flavor dev --dart-define=APP_FLAVOR=dev
+        env:
+          ENABLE_FIREBASE: "false"
       - uses: actions/upload-artifact@v4
         with:
           name: dev-apk

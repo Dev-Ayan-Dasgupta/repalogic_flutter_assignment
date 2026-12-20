@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:core_storage/core_storage.dart';
@@ -366,6 +368,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          if (kDebugMode) ...[
+            _section('Developer diagnostics'),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.bug_report_outlined),
+                title: const Text('Trigger Crashlytics test crash'),
+                subtitle: const Text('Closes the app to send a test report'),
+                onTap: _triggerCrashlyticsTest,
+              ),
+            ),
+          ],
           OutlinedButton.icon(
             onPressed: _confirmSignOut,
             icon: const Icon(Icons.logout),
@@ -466,6 +479,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (confirmed == true && mounted) await widget.onLogout();
+  }
+
+  Future<void> _triggerCrashlyticsTest() async {
+    final shouldCrash = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Send a test crash?'),
+        content: const Text(
+          'The app will close. Reopen it to upload the Crashlytics report.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Crash app'),
+          ),
+        ],
+      ),
+    );
+    if (shouldCrash == true) FirebaseCrashlytics.instance.crash();
   }
 }
 
