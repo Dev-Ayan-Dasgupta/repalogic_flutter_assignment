@@ -18,13 +18,15 @@ Future<void> main() async {
     onSessionExpired: () async => authCubit.sessionExpired(),
   );
   final authRepository = AuthRepositoryImpl(
-    dio: network.dio,
-    tokenStore: tokenStore,
-    localStore: localStore,
+    remote: AuthRemoteDataSource(network.dio),
+    local: AuthLocalDataSource(
+      tokenStore: tokenStore,
+      clearCachedData: localStore.clear,
+    ),
   );
   final leadRepository = LeadRepositoryImpl(
-    dio: network.dio,
-    localStore: localStore,
+    remote: LeadRemoteDataSource(network.dio),
+    local: LeadLocalDataSource(localStore),
   );
   authCubit = AuthCubit(authRepository)..restore();
   runApp(TyriosApp(authCubit: authCubit, leadRepository: leadRepository));

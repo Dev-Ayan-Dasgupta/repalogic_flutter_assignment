@@ -5,10 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:feature_auth/feature_auth.dart';
 import 'package:feature_leads/feature_leads.dart';
 
-import '../../screens/lead_form_screen.dart';
-import '../../screens/lead_list_screen.dart';
-import '../../screens/login_screen.dart';
-
 class AppRouter {
   static GoRouter create({
     required AuthCubit authCubit,
@@ -45,6 +41,7 @@ class AppRouter {
                 isManager: auth.user.role == UserRole.manager,
               ),
               repository: leadRepository,
+              onLogout: () => authCubit.logout(),
             );
           },
         ),

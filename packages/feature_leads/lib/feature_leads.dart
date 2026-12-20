@@ -1,4 +1,11 @@
 export 'src/data/repositories/lead_repository_impl.dart';
+export 'src/data/datasources/lead_local_data_source.dart';
+export 'src/data/datasources/lead_remote_data_source.dart';
+export 'src/data/models/lead_model.dart';
+export 'src/data/models/lead_sync_operation_model.dart';
 export 'src/domain/entities/lead.dart';
 export 'src/domain/repositories/lead_repository.dart';
 export 'src/presentation/bloc/lead_list_cubit.dart';
+export 'src/presentation/screens/lead_form_screen.dart';
+export 'src/presentation/screens/lead_list_screen.dart';
+export 'src/presentation/widgets/lead_status_pill.dart';

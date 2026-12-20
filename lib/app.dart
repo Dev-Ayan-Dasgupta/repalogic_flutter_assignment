@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:feature_auth/feature_auth.dart';
 import 'package:feature_leads/feature_leads.dart';
 import 'package:design_system/design_system.dart';
+import 'package:core_localization/core_localization.dart';
 
 import 'core/router/app_router.dart';
 import 'core/app_config.dart';
-import 'l10n/app_localizations.dart';
 
 class TyriosApp extends StatefulWidget {
   const TyriosApp({
@@ -42,12 +41,7 @@ class _TyriosAppState extends State<TyriosApp> {
       title: AppConfig.current.appName,
       theme: AppTheme.light,
       routerConfig: _router,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
     ),
   );

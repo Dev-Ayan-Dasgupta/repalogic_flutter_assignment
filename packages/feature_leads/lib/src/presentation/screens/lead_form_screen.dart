@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
-import 'package:feature_leads/feature_leads.dart';
 import 'package:design_system/design_system.dart';
 
-import '../l10n/app_localizations.dart';
+import 'package:core_localization/core_localization.dart';
+
+import '../../domain/entities/lead.dart';
+import '../../domain/repositories/lead_repository.dart';
 
 class LeadFormScreen extends StatefulWidget {
   const LeadFormScreen({

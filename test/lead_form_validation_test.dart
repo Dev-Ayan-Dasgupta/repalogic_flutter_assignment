@@ -1,10 +1,7 @@
+import 'package:core_localization/core_localization.dart';
 import 'package:feature_leads/feature_leads.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:repalogic_flutter_assignment/l10n/app_localizations.dart';
-import 'package:repalogic_flutter_assignment/screens/lead_form_screen.dart';
 
 class _UnusedRepository implements LeadRepository {
   @override
@@ -33,11 +30,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-        ],
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: LeadFormScreen(
           actor: const LeadActor(email: 'rep1@tyrios.test', isManager: false),

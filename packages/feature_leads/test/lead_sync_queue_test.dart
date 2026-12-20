@@ -32,8 +32,10 @@ void main() {
     final leads = _MockBox();
     final queue = _MockBox();
     final repository = LeadRepositoryImpl(
-      dio: Dio(BaseOptions(baseUrl: 'https://test.local')),
-      localStore: LeadLocalStore(leads: leads, queue: queue),
+      remote: LeadRemoteDataSource(
+        Dio(BaseOptions(baseUrl: 'https://test.local')),
+      ),
+      local: LeadLocalDataSource(LeadLocalStore(leads: leads, queue: queue)),
     );
     final lead = Lead(
       id: 'lead-1',
@@ -84,8 +86,8 @@ void main() {
       final dio = Dio(BaseOptions(baseUrl: 'https://test.local'))
         ..httpClientAdapter = _ConflictAdapter();
       final repository = LeadRepositoryImpl(
-        dio: dio,
-        localStore: LeadLocalStore(leads: leads, queue: queue),
+        remote: LeadRemoteDataSource(dio),
+        local: LeadLocalDataSource(LeadLocalStore(leads: leads, queue: queue)),
       );
 
       final summary = await repository.syncPending(

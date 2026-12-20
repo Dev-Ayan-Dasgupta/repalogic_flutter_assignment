@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:feature_auth/feature_auth.dart';
 import 'package:design_system/design_system.dart';
 
-import '../l10n/app_localizations.dart';
+import 'package:core_localization/core_localization.dart';
+
+import '../bloc/auth_cubit.dart';
+import '../bloc/auth_state.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});

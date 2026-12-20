@@ -13,3 +13,5 @@ dependencies:
   equatable: ^2.0.7
   core_network: ^1.0.0
   core_storage: ^1.0.0
+  core_localization: ^1.0.0
+  design_system: ^1.0.0

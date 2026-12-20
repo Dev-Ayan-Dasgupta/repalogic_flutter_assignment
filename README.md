@@ -36,11 +36,12 @@ The root Flutter app handles composition, routing, localization, app configurati
 
 - `core_network`: Dio setup, typed API failures, auth token refresh and in-process mock API.
 - `core_storage`: secure token storage and Hive lead cache plus durable sync queue.
+- `core_localization`: shared ARB resources and generated localization delegates.
 - `feature_auth`: auth session model, repository and Cubit.
 - `feature_leads`: lead entities, repository/data source, offline queue sync and list Cubit.
 - `design_system`: shared theme, colors, buttons and form fields.
 
-Each feature is separated into presentation, domain and data responsibilities. The mock server checks the token's role claim for list visibility and Won/Lost transitions. The lead repository also rejects a rep's Won/Lost edit before sending it to the API.
+Both feature packages use explicit `data`, `domain`, and `presentation` folders. The data layer has remote and local data sources, models, and repository implementations. The domain layer has entities, repository contracts, and use cases. The presentation layer owns screens, widgets, and Cubits. Feature packages do not depend on each other. The mock server checks the token's role claim for list visibility and Won/Lost transitions. The lead repository also rejects a rep's Won/Lost edit before sending it to the API.
 
 When requests receive 401, one pending refresh future is shared by concurrent calls. A successful refresh updates secure storage and retries the request once. Refresh failure clears the session and returns the app to sign-in.
 

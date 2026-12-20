@@ -1,21 +1,27 @@
 import 'package:core_network/core_network.dart';
-import 'package:core_storage/core_storage.dart';
 import 'package:dio/dio.dart';
 
-import '../datasources/lead_remote_data_source.dart';
 import '../../domain/entities/lead.dart';
 import '../../domain/repositories/lead_repository.dart';
+import '../datasources/lead_local_data_source.dart';
+import '../datasources/lead_remote_data_source.dart';
+import '../models/lead_model.dart';
+import '../models/lead_sync_operation_model.dart';
 
 class LeadRepositoryImpl implements LeadRepository {
-  LeadRepositoryImpl({required Dio dio, required LeadLocalStore localStore})
-    : _remote = LeadRemoteDataSource(dio),
-      _localStore = localStore;
+  const LeadRepositoryImpl({
+    required LeadRemoteDataSource remote,
+    required LeadLocalDataSource local,
+  }) : _remote = remote,
+       _local = local;
+
   final LeadRemoteDataSource _remote;
-  final LeadLocalStore _localStore;
+  final LeadLocalDataSource _local;
+
   @override
-  List<Map<String, dynamic>> get conflicts => _localStore.pendingOperations
-      .where((op) => op['conflict'] == true)
-      .toList();
+  List<Map<String, dynamic>> get conflicts => _local.conflicts
+      .map((operation) => operation.toMap())
+      .toList(growable: false);
 
   @override
   Future<LeadPage> getLeads({
@@ -26,20 +32,12 @@ class LeadRepositoryImpl implements LeadRepository {
   }) async {
     try {
       final response = await _remote.getLeads(page: page, query: query);
-      final leads = response.items;
-      await _localStore.cacheLeads(leads.map((lead) => lead.toJson()));
-      final pending = _localStore.pendingOperations
-          .map(
-            (op) =>
-                Lead.fromJson(Map<String, dynamic>.from(op['payload'] as Map)),
-          )
-          .where(
-            (lead) =>
-                (actor.isManager || lead.assignedTo == actor.email) &&
-                lead.name.toLowerCase().contains(query.toLowerCase()),
-          );
+      await _local.cacheLeads(response.items);
+      final pending = _local.pendingOperations
+          .map((operation) => operation.lead.toEntity())
+          .where((lead) => _isVisibleTo(lead, actor, query));
       final merged = <String, Lead>{
-        for (final lead in leads) lead.id: lead,
+        for (final model in response.items) model.id: model.toEntity(),
         for (final lead in pending) lead.id: lead,
       };
       return LeadPage(
@@ -52,22 +50,19 @@ class LeadRepositoryImpl implements LeadRepository {
           error.response?.statusCode == 403) {
         throw mapDioFailure(error);
       }
-      final cached = _localStore.cachedLeads
-          .map(Lead.fromJson)
-          .where(
-            (lead) =>
-                (actor.isManager || lead.assignedTo == actor.email) &&
-                lead.name.toLowerCase().contains(query.toLowerCase()),
-          )
+      final cached = _local.cachedLeads
+          .map((model) => model.toEntity())
+          .where((lead) => _isVisibleTo(lead, actor, query))
           .toList();
       if (cached.isEmpty) {
-        if (error.response == null)
+        if (error.response == null) {
           return LeadPage(
             items: const [],
             page: page,
             hasMore: false,
             isOffline: true,
           );
+        }
         throw mapDioFailure(error);
       }
       return LeadPage(
@@ -89,52 +84,56 @@ class LeadRepositoryImpl implements LeadRepository {
     required bool isNew,
   }) async {
     _enforceRole(lead.status, actor);
-    await _localStore.cacheLead(lead.toJson());
-    await _localStore.enqueue({
-      'operationId': '${isNew ? 'create' : 'edit'}:${lead.id}',
-      'type': isNew ? 'create' : 'edit',
-      'payload': lead.toJson(),
-      'conflict': false,
-      'attempts': 0,
-    });
+    final model = LeadModel.fromEntity(lead);
+    await _local.cacheLead(model);
+    await _local.enqueue(
+      LeadSyncOperationModel(
+        operationId: '${isNew ? 'create' : 'edit'}:${lead.id}',
+        type: isNew ? 'create' : 'edit',
+        lead: model,
+      ),
+    );
   }
 
   @override
   Future<SyncSummary> syncPending(LeadActor actor) async {
     var synced = 0;
     var conflictCount = 0;
-    for (final operation in _localStore.pendingOperations) {
-      if (operation['conflict'] == true) {
+    for (final operation in _local.pendingOperations) {
+      if (operation.conflict) {
         conflictCount++;
         continue;
       }
-      final payload = Map<String, dynamic>.from(operation['payload'] as Map);
       try {
-        final serverLead = operation['type'] == 'create'
-            ? await _remote.createLead(payload)
-            : await _remote.updateLead(Lead.fromJson(payload));
-        await _localStore.cacheLead(serverLead.toJson());
-        await _localStore.removeOperation(operation['operationId'] as String);
+        final serverLead = operation.type == 'create'
+            ? await _remote.createLead(operation.lead.toJson())
+            : await _remote.updateLead(operation.lead);
+        await _local.cacheLead(serverLead);
+        await _local.removeOperation(operation.operationId);
         synced++;
       } on DioException catch (error) {
         if (error.response?.statusCode == 409) {
-          await _localStore.enqueue({
-            ...operation,
-            'conflict': true,
-            'conflictMessage': 'Server version changed',
-          });
+          await _local.enqueue(
+            operation.copyWith(
+              conflict: true,
+              conflictMessage: 'Server version changed',
+            ),
+          );
           conflictCount++;
           continue;
         }
-        await _localStore.enqueue({
-          ...operation,
-          'attempts': (operation['attempts'] as int? ?? 0) + 1,
-        });
+        await _local.enqueue(
+          operation.copyWith(attempts: operation.attempts + 1),
+        );
         break;
       }
     }
     return SyncSummary(synced: synced, conflicts: conflictCount);
   }
+
+  bool _isVisibleTo(Lead lead, LeadActor actor, String query) =>
+      (actor.isManager || lead.assignedTo == actor.email) &&
+      lead.name.toLowerCase().contains(query.toLowerCase());
 
   void _enforceRole(LeadStatus status, LeadActor actor) {
     if (!actor.isManager &&
