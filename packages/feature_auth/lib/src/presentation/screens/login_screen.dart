@@ -50,7 +50,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Card(
                   elevation: 0,
-                  color: Colors.white,
                   child: Padding(
                     padding: const EdgeInsets.all(28),
                     child: Form(
@@ -73,7 +72,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           Text(
                             strings.appTitle,
                             style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: AppColors.muted),
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                           ),
                           const SizedBox(height: 28),
                           AppTextField(
@@ -110,9 +113,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 20),
                           BlocBuilder<AuthCubit, AuthState>(
-                          builder: (context, state) => PrimaryButton(
+                            builder: (context, state) => PrimaryButton(
                               label: strings.login,
-                            busy: state is AuthChecking && _loginAttempted,
+                              busy: state is AuthChecking && _loginAttempted,
                               onPressed: () {
                                 if (_formKey.currentState!.validate()) {
                                   _loginAttempted = true;
@@ -144,13 +147,19 @@ class _LoginScreenState extends State<LoginScreen> {
                           Text(
                             strings.demoAccountHint,
                             style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(color: AppColors.muted),
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             'rep1@tyrios.test  ·  rep2@tyrios.test  ·  manager@tyrios.test',
                             style: TextStyle(
-                              color: AppColors.muted,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               fontSize: 12,
                             ),
                           ),

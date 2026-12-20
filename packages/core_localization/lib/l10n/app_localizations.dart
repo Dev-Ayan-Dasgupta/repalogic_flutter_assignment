@@ -92,7 +92,14 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('de'),
+    Locale('ar'),
+    Locale('hi'),
+    Locale('kn'),
+    Locale('bn'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -321,8 +328,14 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'en',
+    'de',
+    'ar',
+    'hi',
+    'kn',
+    'bn',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -332,6 +345,11 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
     case 'en':
+    case 'de':
+    case 'ar':
+    case 'hi':
+    case 'kn':
+    case 'bn':
       return AppLocalizationsEn();
   }
 
