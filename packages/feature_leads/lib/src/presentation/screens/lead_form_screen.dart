@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import 'package:design_system/design_system.dart';
 
 import 'package:core_localization/core_localization.dart';
+import 'package:core_network/core_network.dart';
 
 import '../../domain/entities/lead.dart';
 import '../../domain/repositories/lead_repository.dart';
@@ -133,6 +134,14 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
       );
       await widget.repository.syncPending(widget.actor);
       if (mounted) context.pop();
+    } on ValidationFailure {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.managerOnlyStatus),
+          ),
+        );
+      }
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -12,7 +12,7 @@ class AppRouter {
   }) {
     final refresh = _RouterRefresh(authCubit);
     return GoRouter(
-      initialLocation: '/leads',
+      initialLocation: '/login',
       refreshListenable: refresh,
       redirect: (context, state) {
         final auth = authCubit.state;

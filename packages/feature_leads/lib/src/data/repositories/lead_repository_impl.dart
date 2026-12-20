@@ -27,7 +27,7 @@ class LeadRepositoryImpl implements LeadRepository {
     bool forceRefresh = false,
   }) async {
     try {
-      final response = await remote.getLeads(page: page, query: query);
+      final response = await _getLeadsWithRetry(page: page, query: query);
       await local.cacheLeads(response.items);
       final pending = local.pendingOperations
           .map((operation) => operation.lead.toEntity())
@@ -130,6 +130,24 @@ class LeadRepositoryImpl implements LeadRepository {
   bool _isVisibleTo(Lead lead, LeadActor actor, String query) =>
       (actor.isManager || lead.assignedTo == actor.email) &&
       lead.name.toLowerCase().contains(query.toLowerCase());
+
+  Future<RemoteLeadPage> _getLeadsWithRetry({
+    required int page,
+    required String query,
+  }) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await remote.getLeads(page: page, query: query);
+      } on DioException catch (error) {
+        final isTransient =
+            error.response == null || (error.response?.statusCode ?? 0) >= 500;
+        if (!isTransient || attempt >= ApiConstants.transientRequestRetries) {
+          rethrow;
+        }
+        await Future<void>.delayed(Duration(milliseconds: 150 * (attempt + 1)));
+      }
+    }
+  }
 
   void _enforceRole(LeadStatus status, LeadActor actor) {
     if (!actor.isManager &&

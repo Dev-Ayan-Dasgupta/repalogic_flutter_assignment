@@ -279,6 +279,7 @@ abstract class AppLocalizations {
   String get confirmLogoutMessage;
   String get cancel;
   String get confirmLogout;
+  String get managerOnlyStatus;
 }
 
 class _AppLocalizationsDelegate

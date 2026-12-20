@@ -10,6 +10,7 @@ class AuthLocalDataSource {
   final Future<void> Function() clearCachedData;
 
   Future<String?> readAccessToken() => tokenStore.readAccessToken();
+  Future<String?> readRefreshToken() => tokenStore.readRefreshToken();
   Future<void> saveTokens({
     required String accessToken,
     required String refreshToken,

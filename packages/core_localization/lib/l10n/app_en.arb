@@ -33,5 +33,6 @@
   "confirmLogoutTitle": "Sign out?",
   "confirmLogoutMessage": "You’ll need to sign in again to access your leads.",
   "cancel": "Cancel",
-  "confirmLogout": "Sign out"
+  "confirmLogout": "Sign out",
+  "managerOnlyStatus": "Only managers can mark leads Won or Lost."
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../auth_config.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/usecases/login_use_case.dart';
 import '../../domain/usecases/logout_use_case.dart';
@@ -17,7 +18,10 @@ class AuthCubit extends Cubit<AuthState> {
   final LogoutUseCase _logout;
   Future<void> restore() async {
     try {
-      final user = await _restore();
+      final user = await _restore().timeout(
+        AuthConfig.sessionRestoreTimeout,
+        onTimeout: () => null,
+      );
       emit(user == null ? const AuthSignedOut() : AuthSignedIn(user));
     } catch (_) {
       emit(const AuthSignedOut());

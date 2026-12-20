@@ -17,4 +17,13 @@ class AuthRemoteDataSource {
     );
     return AuthTokenModel.fromJson(response.data!);
   }
+
+  Future<AuthTokenModel> refresh({required String refreshToken}) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/auth/refresh',
+      data: {'refreshToken': refreshToken},
+      options: Options(extra: const {'skipAuth': true}),
+    );
+    return AuthTokenModel.fromJson(response.data!);
+  }
 }

@@ -15,8 +15,31 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AuthUser?> restoreSession() async {
-    final token = await local.readAccessToken();
-    return token == null ? null : _userFromToken(token);
+    final accessToken = await local.readAccessToken();
+    if (accessToken == null) return null;
+    final storedTokens = AuthTokenModel(
+      accessToken: accessToken,
+      refreshToken: await local.readRefreshToken() ?? '',
+    );
+    try {
+      if (!storedTokens.isAccessTokenExpired()) return storedTokens.toEntity();
+      if (storedTokens.refreshToken.isEmpty) {
+        await local.clearSession();
+        return null;
+      }
+      final tokens = await _refreshSession(storedTokens.refreshToken);
+      await local.saveTokens(
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      );
+      return tokens.toEntity();
+    } on DioException {
+      await local.clearSession();
+      return null;
+    } on FormatException {
+      await local.clearSession();
+      return null;
+    }
   }
 
   @override
@@ -36,11 +59,18 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> logout() => local.clearSession();
 
-  AuthUser _userFromToken(String token) {
-    try {
-      return AuthTokenModel(accessToken: token, refreshToken: '').toEntity();
-    } on FormatException {
-      throw const UnauthorizedFailure('Invalid session token');
+  Future<AuthTokenModel> _refreshSession(String refreshToken) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await remote.refresh(refreshToken: refreshToken);
+      } on DioException catch (error) {
+        final isTransient =
+            error.response == null || (error.response?.statusCode ?? 0) >= 500;
+        if (!isTransient || attempt >= ApiConstants.transientRequestRetries) {
+          rethrow;
+        }
+        await Future<void>.delayed(Duration(milliseconds: 150 * (attempt + 1)));
+      }
     }
   }
 }

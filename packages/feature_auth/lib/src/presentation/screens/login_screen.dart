@@ -96,9 +96,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 20),
                           BlocBuilder<AuthCubit, AuthState>(
-                            builder: (context, state) => PrimaryButton(
+                          builder: (context, state) => PrimaryButton(
                               label: strings.login,
-                              busy: state is AuthChecking,
+                            busy: state is AuthChecking && _loginAttempted,
                               onPressed: () {
                                 if (_formKey.currentState!.validate()) {
                                   _loginAttempted = true;

@@ -115,4 +115,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get confirmLogout => 'Sign out';
+
+  @override
+  String get managerOnlyStatus => 'Only managers can mark leads Won or Lost.';
 }
