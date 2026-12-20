@@ -34,6 +34,8 @@ class _LeadListScreenState extends State<LeadListScreen> {
   _connectivitySubscription;
   final _search = TextEditingController();
   Timer? _debounce;
+  LeadStatus? _statusFilter;
+  _LeadSortOrder _sortOrder = _LeadSortOrder.recentlyUpdated;
 
   @override
   void initState() {
@@ -117,6 +119,79 @@ class _LeadListScreenState extends State<LeadListScreen> {
                 ),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<LeadStatus?>(
+                      value: _statusFilter,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Filter by status',
+                        prefixIcon: Icon(Icons.filter_list),
+                        isDense: true,
+                      ),
+                      items: [
+                        const DropdownMenuItem<LeadStatus?>(
+                          value: null,
+                          child: Text(
+                            'All statuses',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        ...LeadStatus.values.map(
+                          (status) => DropdownMenuItem<LeadStatus?>(
+                            value: status,
+                            child: Text(
+                              _statusLabel(status),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                      onChanged: (status) =>
+                          setState(() => _statusFilter = status),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<_LeadSortOrder>(
+                      value: _sortOrder,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Sort by',
+                        prefixIcon: Icon(Icons.sort),
+                        isDense: true,
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: _LeadSortOrder.recentlyUpdated,
+                          child: Text(
+                            'Recently updated',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: _LeadSortOrder.name,
+                          child: Text(
+                            'Name A–Z',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                      onChanged: (order) {
+                        if (order != null) setState(() => _sortOrder = order);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
             Expanded(
               child: BlocBuilder<LeadListCubit, LeadListState>(
                 builder: (context, state) {
@@ -155,6 +230,14 @@ class _LeadListScreenState extends State<LeadListScreen> {
   }
 
   Widget _content(LeadListState state, AppLocalizations strings) {
+    final visibleLeads = state.leads
+        .where((lead) => _statusFilter == null || lead.status == _statusFilter)
+        .toList();
+    visibleLeads.sort(
+      (a, b) => _sortOrder == _LeadSortOrder.name
+          ? a.name.toLowerCase().compareTo(b.name.toLowerCase())
+          : b.updatedAt.compareTo(a.updatedAt),
+    );
     if (state.status == LeadLoadStatus.loading && state.leads.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -171,12 +254,21 @@ class _LeadListScreenState extends State<LeadListScreen> {
         ),
       );
     }
-    if (state.leads.isEmpty) {
+    if (visibleLeads.isEmpty) {
       return RefreshIndicator(
         onRefresh: () => _cubit.load(refresh: true),
         child: ListView(
           children: [
-            SizedBox(height: 280, child: Center(child: Text(strings.noLeads))),
+            SizedBox(
+              height: 280,
+              child: Center(
+                child: Text(
+                  state.leads.isEmpty
+                      ? strings.noLeads
+                      : 'No leads match this status.',
+                ),
+              ),
+            ),
           ],
         ),
       );
@@ -203,7 +295,7 @@ class _LeadListScreenState extends State<LeadListScreen> {
                 ],
               ),
             ),
-          ...state.leads.map(
+          ...visibleLeads.map(
             (lead) => Card(
               margin: const EdgeInsets.only(bottom: 10),
               elevation: 0,
@@ -289,4 +381,14 @@ class _LeadListScreenState extends State<LeadListScreen> {
       ),
     );
   }
+
+  String _statusLabel(LeadStatus status) => switch (status) {
+    LeadStatus.newLead => 'New',
+    LeadStatus.contacted => 'Contacted',
+    LeadStatus.qualified => 'Qualified',
+    LeadStatus.won => 'Won',
+    LeadStatus.lost => 'Lost',
+  };
 }
+
+enum _LeadSortOrder { recentlyUpdated, name }
