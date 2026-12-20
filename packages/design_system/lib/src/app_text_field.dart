@@ -8,12 +8,14 @@ class AppTextField extends StatelessWidget {
     this.validator,
     this.keyboardType,
     this.obscureText = false,
+    this.suffixIcon,
   });
   final String label;
   final TextEditingController? controller;
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
   final bool obscureText;
+  final Widget? suffixIcon;
 
   @override
   Widget build(BuildContext context) => TextFormField(
@@ -21,6 +23,6 @@ class AppTextField extends StatelessWidget {
     validator: validator,
     keyboardType: keyboardType,
     obscureText: obscureText,
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(labelText: label, suffixIcon: suffixIcon),
   );
 }
