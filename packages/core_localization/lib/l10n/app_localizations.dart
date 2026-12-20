@@ -5,7 +5,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_ar.dart';
+import 'app_localizations_bn.dart';
+import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_hi.dart';
+import 'app_localizations_kn.dart';
 
 // ignore_for_file: type=lint
 
@@ -93,12 +98,12 @@ abstract class AppLocalizations {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('de'),
     Locale('ar'),
+    Locale('bn'),
+    Locale('de'),
+    Locale('en'),
     Locale('hi'),
     Locale('kn'),
-    Locale('bn'),
   ];
 
   /// No description provided for @appTitle.
@@ -316,6 +321,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only managers can mark leads Won or Lost.'**
   String get managerOnlyStatus;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @profile.
+  ///
+  /// In en, this message translates to:
+  /// **'PROFILE'**
+  String get profile;
+
+  /// No description provided for @addProfilePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add profile photo'**
+  String get addProfilePhoto;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhoto;
+
+  /// No description provided for @yourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get yourName;
+
+  /// No description provided for @phoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get phoneNumber;
+
+  /// No description provided for @addPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Add phone number'**
+  String get addPhoneNumber;
+
+  /// No description provided for @memberSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Member since'**
+  String get memberSince;
+
+  /// No description provided for @notProvided.
+  ///
+  /// In en, this message translates to:
+  /// **'Not provided'**
+  String get notProvided;
+
+  /// No description provided for @preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'PREFERENCES'**
+  String get preferences;
+
+  /// No description provided for @darkMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark mode'**
+  String get darkMode;
+
+  /// No description provided for @darkAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the dark appearance'**
+  String get darkAppearance;
+
+  /// No description provided for @lightAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the light appearance'**
+  String get lightAppearance;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @notificationsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive updates about your work'**
+  String get notificationsSubtitle;
+
+  /// No description provided for @biometricSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric sign in'**
+  String get biometricSignIn;
+
+  /// No description provided for @biometricSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your device biometrics to sign in'**
+  String get biometricSubtitle;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @chooseLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the language for the app.'**
+  String get chooseLanguage;
+
+  /// No description provided for @about.
+  ///
+  /// In en, this message translates to:
+  /// **'ABOUT'**
+  String get about;
+
+  /// No description provided for @deviceAndApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Device and app'**
+  String get deviceAndApp;
+
+  /// No description provided for @deviceInfoLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading device details…'**
+  String get deviceInfoLoading;
+
+  /// No description provided for @deviceInfoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Device information unavailable'**
+  String get deviceInfoUnavailable;
+
+  /// No description provided for @accountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Account type'**
+  String get accountType;
+
+  /// No description provided for @manager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get manager;
+
+  /// No description provided for @salesRepresentative.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales representative'**
+  String get salesRepresentative;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @privacyPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a sample privacy policy screen. Details about how your information is collected, used, and protected will be provided here.'**
+  String get privacyPlaceholder;
+
+  /// No description provided for @termsOfService.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of service'**
+  String get termsOfService;
+
+  /// No description provided for @termsPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a sample terms of service screen. The terms and conditions for using this app will be provided here.'**
+  String get termsPlaceholder;
 }
 
 class _AppLocalizationsDelegate
@@ -329,12 +514,12 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) => <String>[
-    'en',
-    'de',
     'ar',
+    'bn',
+    'de',
+    'en',
     'hi',
     'kn',
-    'bn',
   ].contains(locale.languageCode);
 
   @override
@@ -344,13 +529,18 @@ class _AppLocalizationsDelegate
 AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en':
-    case 'de':
     case 'ar':
-    case 'hi':
-    case 'kn':
+      return AppLocalizationsAr();
     case 'bn':
+      return AppLocalizationsBn();
+    case 'de':
+      return AppLocalizationsDe();
+    case 'en':
       return AppLocalizationsEn();
+    case 'hi':
+      return AppLocalizationsHi();
+    case 'kn':
+      return AppLocalizationsKn();
   }
 
   throw FlutterError(

@@ -38,7 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _name = '';
   String _phone = '';
   Uint8List? _photoBytes;
-  String _deviceSummary = 'Loading device details…';
+  String _deviceSummary = '';
   bool _notifications = true;
   bool _biometrics = false;
   late bool _darkMode = widget.themeMode == ThemeMode.dark;
@@ -83,7 +83,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     } on PlatformException {
       if (mounted)
-        setState(() => _deviceSummary = 'Device information unavailable');
+        setState(() {
+          _deviceSummary =
+              AppLocalizations.of(context)?.deviceInfoUnavailable ?? '';
+        });
     }
   }
 
@@ -138,228 +141,244 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Settings')),
-    body: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
-      children: [
-        _section('PROFILE'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              children: [
-                Stack(
-                  alignment: Alignment.bottomRight,
-                  children: [
-                    CircleAvatar(
-                      radius: 42,
-                      backgroundColor: Theme.of(context)
-                          .colorScheme
-                          .primaryContainer,
-                      foregroundImage: _photoBytes == null
-                          ? null
-                          : MemoryImage(_photoBytes!),
-                      child: _photoBytes == null
-                          ? Text(
-                              _initials(_name),
-                              style: const TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            )
-                          : null,
-                    ),
-                    Material(
-                      color: Theme.of(context).colorScheme.primary,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: _choosePhoto,
-                        child: const Padding(
-                          padding: EdgeInsets.all(7),
-                          child: Icon(
-                            Icons.edit,
-                            size: 16,
-                            color: Colors.white,
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.settingsTitle)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+        children: [
+          _section(strings.profile),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                children: [
+                  Stack(
+                    alignment: Alignment.bottomRight,
+                    children: [
+                      CircleAvatar(
+                        radius: 42,
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .primaryContainer,
+                        foregroundImage: _photoBytes == null
+                            ? null
+                            : MemoryImage(_photoBytes!),
+                        child: _photoBytes == null
+                            ? Text(
+                                _initials(_name),
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              )
+                            : null,
+                      ),
+                      Material(
+                        color: Theme.of(context).colorScheme.primary,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _choosePhoto,
+                          child: const Padding(
+                            padding: EdgeInsets.all(7),
+                            child: Icon(
+                              Icons.edit,
+                              size: 16,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
+                    ],
+                  ),
+                  TextButton.icon(
+                    onPressed: _photoBytes == null
+                        ? _choosePhoto
+                        : () {
+                            setState(() => _photoBytes = null);
+                            widget.settingsStore.write(
+                              'profile.photoBytes',
+                              null,
+                            );
+                          },
+                    icon: Icon(
+                      _photoBytes == null
+                          ? Icons.add_a_photo_outlined
+                          : Icons.delete_outline,
                     ),
-                  ],
-                ),
-                TextButton.icon(
-                  onPressed: _photoBytes == null
-                      ? _choosePhoto
-                      : () {
-                          setState(() => _photoBytes = null);
-                          widget.settingsStore.write(
-                            'profile.photoBytes',
-                            null,
-                          );
-                        },
-                  icon: Icon(
-                    _photoBytes == null
-                        ? Icons.add_a_photo_outlined
-                        : Icons.delete_outline,
+                    label: Text(
+                      _photoBytes == null
+                          ? strings.addProfilePhoto
+                          : strings.removePhoto,
+                    ),
                   ),
-                  label: Text(
-                    _photoBytes == null ? 'Add profile photo' : 'Remove photo',
+                  const Divider(height: 24),
+                  _profileLine(
+                    strings.name,
+                    _name,
+                    Icons.person_outline,
+                    () => _editField(
+                      title: strings.yourName,
+                      value: _name,
+                      onSave: (value) {
+                        setState(() => _name = value);
+                        widget.settingsStore.write('profile.name', value);
+                      },
+                    ),
+                  ),
+                  _profileLine(
+                    strings.email,
+                    widget.email,
+                    Icons.mail_outline,
+                    null,
+                  ),
+                  _profileLine(
+                    strings.phoneNumber,
+                    _phone.isEmpty ? strings.addPhoneNumber : _phone,
+                    Icons.phone_outlined,
+                    () => _editField(
+                      title: strings.phoneNumber,
+                      value: _phone,
+                      keyboardType: TextInputType.phone,
+                      onSave: (value) {
+                        setState(() => _phone = value);
+                        widget.settingsStore.write('profile.phone', value);
+                      },
+                    ),
+                  ),
+                  _profileLine(
+                    strings.memberSince,
+                    strings.notProvided,
+                    Icons.calendar_month_outlined,
+                    null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _section(strings.preferences),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  value: _darkMode,
+                  onChanged: (value) {
+                    setState(() => _darkMode = value);
+                    widget.onThemeModeChanged(
+                      value ? ThemeMode.dark : ThemeMode.light,
+                    );
+                  },
+                  secondary: Icon(
+                    _darkMode
+                        ? Icons.dark_mode_outlined
+                        : Icons.light_mode_outlined,
+                  ),
+                  title: Text(strings.darkMode),
+                  subtitle: Text(
+                    _darkMode
+                        ? strings.darkAppearance
+                        : strings.lightAppearance,
                   ),
                 ),
-                const Divider(height: 24),
-                _profileLine(
-                  'Name',
-                  _name,
-                  Icons.person_outline,
-                  () => _editField(
-                    title: 'Your name',
-                    value: _name,
-                    onSave: (value) {
-                      setState(() => _name = value);
-                      widget.settingsStore.write('profile.name', value);
-                    },
-                  ),
+                const Divider(height: 1, indent: 56),
+                SwitchListTile(
+                  value: _notifications,
+                  onChanged: (value) => setState(() => _notifications = value),
+                  secondary: const Icon(Icons.notifications_outlined),
+                  title: Text(strings.notifications),
+                  subtitle: Text(strings.notificationsSubtitle),
                 ),
-                _profileLine('Email', widget.email, Icons.mail_outline, null),
-                _profileLine(
-                  'Phone number',
-                  _phone.isEmpty ? 'Add phone number' : _phone,
-                  Icons.phone_outlined,
-                  () => _editField(
-                    title: 'Phone number',
-                    value: _phone,
-                    keyboardType: TextInputType.phone,
-                    onSave: (value) {
-                      setState(() => _phone = value);
-                      widget.settingsStore.write('profile.phone', value);
-                    },
-                  ),
+                const Divider(height: 1, indent: 56),
+                SwitchListTile(
+                  value: _biometrics,
+                  onChanged: (value) => setState(() => _biometrics = value),
+                  secondary: const Icon(Icons.fingerprint),
+                  title: Text(strings.biometricSignIn),
+                  subtitle: Text(strings.biometricSubtitle),
                 ),
-                _profileLine(
-                  'Member since',
-                  'Not provided',
-                  Icons.calendar_month_outlined,
-                  null,
+                const Divider(height: 1, indent: 56),
+                ListTile(
+                  leading: const Icon(Icons.language_outlined),
+                  title: Text(strings.language),
+                  subtitle: Text(_languageName(_locale)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _openLanguageScreen,
                 ),
               ],
             ),
           ),
-        ),
-        _section('PREFERENCES'),
-        Card(
-          child: Column(
-            children: [
-              SwitchListTile(
-                value: _darkMode,
-                onChanged: (value) {
-                  setState(() => _darkMode = value);
-                  widget.onThemeModeChanged(
-                    value ? ThemeMode.dark : ThemeMode.light,
-                  );
-                },
-                secondary: Icon(
-                  _darkMode
-                      ? Icons.dark_mode_outlined
-                      : Icons.light_mode_outlined,
+          _section(strings.about),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: Text(strings.deviceAndApp),
+                  subtitle: Text(
+                    _deviceSummary.isEmpty
+                        ? strings.deviceInfoLoading
+                        : _deviceSummary,
+                  ),
                 ),
-                title: const Text('Dark mode'),
-                subtitle: Text(
-                  _darkMode
-                      ? 'Use the dark appearance'
-                      : 'Use the light appearance',
+                const Divider(height: 1, indent: 56),
+                ListTile(
+                  leading: const Icon(Icons.badge_outlined),
+                  title: Text(strings.accountType),
+                  subtitle: Text(
+                    widget.role == 'manager'
+                        ? strings.manager
+                        : strings.salesRepresentative,
+                  ),
                 ),
-              ),
-              const Divider(height: 1, indent: 56),
-              SwitchListTile(
-                value: _notifications,
-                onChanged: (value) => setState(() => _notifications = value),
-                secondary: const Icon(Icons.notifications_outlined),
-                title: const Text('Notifications'),
-                subtitle: const Text('Receive updates about your work'),
-              ),
-              const Divider(height: 1, indent: 56),
-              SwitchListTile(
-                value: _biometrics,
-                onChanged: (value) => setState(() => _biometrics = value),
-                secondary: const Icon(Icons.fingerprint),
-                title: const Text('Biometric sign in'),
-                subtitle: const Text('Use your device biometrics to sign in'),
-              ),
-              const Divider(height: 1, indent: 56),
-              ListTile(
-                leading: const Icon(Icons.language_outlined),
-                title: const Text('Language'),
-                subtitle: Text(_languageName(_locale)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: _openLanguageScreen,
-              ),
-            ],
-          ),
-        ),
-        _section('ABOUT'),
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: const Text('Device and app'),
-                subtitle: Text(_deviceSummary),
-              ),
-              const Divider(height: 1, indent: 56),
-              ListTile(
-                leading: const Icon(Icons.badge_outlined),
-                title: const Text('Account type'),
-                subtitle: Text(
-                  widget.role == 'manager' ? 'Manager' : 'Sales representative',
-                ),
-              ),
-              const Divider(height: 1, indent: 56),
-              ListTile(
-                leading: const Icon(Icons.privacy_tip_outlined),
-                title: const Text('Privacy policy'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const _InformationPage(
-                      title: 'Privacy policy',
-                      icon: Icons.privacy_tip_outlined,
-                      message: 'This is a sample privacy policy screen. Details about how your information is collected, used, and protected will be provided here.',
+                const Divider(height: 1, indent: 56),
+                ListTile(
+                  leading: const Icon(Icons.privacy_tip_outlined),
+                  title: Text(strings.privacyPolicy),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _InformationPage(
+                        title: strings.privacyPolicy,
+                        icon: Icons.privacy_tip_outlined,
+                        message: strings.privacyPlaceholder,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const Divider(height: 1, indent: 56),
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: const Text('Terms of service'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const _InformationPage(
-                      title: 'Terms of service',
-                      icon: Icons.description_outlined,
-                      message: 'This is a sample terms of service screen. The terms and conditions for using this app will be provided here.',
+                const Divider(height: 1, indent: 56),
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(strings.termsOfService),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _InformationPage(
+                        title: strings.termsOfService,
+                        icon: Icons.description_outlined,
+                        message: strings.termsPlaceholder,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: _confirmSignOut,
-          icon: const Icon(Icons.logout),
-          label: const Text('Sign out'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.red.shade700,
-            padding: const EdgeInsets.symmetric(vertical: 14),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: _confirmSignOut,
+            icon: const Icon(Icons.logout),
+            label: Text(strings.logout),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red.shade700,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   Widget _section(String label) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
@@ -463,27 +482,30 @@ class _LanguageScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Language')),
-    body: ListView(
-      children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
-          child: Text('Choose the language for the app.'),
-        ),
-        ..._languages.map((entry) {
-          final locale = Locale(entry.$1);
-          return RadioListTile<Locale>(
-            value: locale,
-            groupValue: selected,
-            title: Text(entry.$2),
-            subtitle: entry.$1 == 'en' ? null : Text(entry.$3),
-            onChanged: (value) => Navigator.of(context).pop(value),
-          );
-        }),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.language)),
+      body: ListView(
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
+            child: Text(strings.chooseLanguage),
+          ),
+          ..._languages.map((entry) {
+            final locale = Locale(entry.$1);
+            return RadioListTile<Locale>(
+              value: locale,
+              groupValue: selected,
+              title: Text(entry.$2),
+              subtitle: entry.$1 == 'en' ? null : Text(entry.$3),
+              onChanged: (value) => Navigator.of(context).pop(value),
+            );
+          }),
+        ],
+      ),
+    );
+  }
 }
 
 class _EditFieldDialog extends StatefulWidget {
@@ -517,25 +539,28 @@ class _EditFieldDialogState extends State<_EditFieldDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      controller: _controller,
-      autofocus: true,
-      keyboardType: widget.keyboardType,
-      onSubmitted: (value) => Navigator.pop(context, value.trim()),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: widget.keyboardType,
+        onSubmitted: (value) => Navigator.pop(context, value.trim()),
       ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, _controller.text.trim()),
-        child: const Text('Save'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(strings.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: Text(strings.save),
+        ),
+      ],
+    );
+  }
 }
 
 class _InformationPage extends StatelessWidget {
