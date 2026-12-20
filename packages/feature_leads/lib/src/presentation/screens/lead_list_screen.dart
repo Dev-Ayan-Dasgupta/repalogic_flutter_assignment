@@ -265,14 +265,15 @@ class _LeadListScreenState extends State<LeadListScreen> {
                               await Clipboard.setData(
                                 ClipboardData(text: lead.id),
                               );
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context)
-                                ..hideCurrentSnackBar()
-                                ..showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Lead ID copied'),
-                                  ),
-                                );
+                              if (mounted) {
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Lead ID copied'),
+                                    ),
+                                  );
+                              }
                             },
                           ),
                         ],

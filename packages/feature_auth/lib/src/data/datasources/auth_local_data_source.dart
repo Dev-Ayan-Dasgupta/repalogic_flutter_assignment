@@ -1,4 +1,4 @@
-import 'package:core_storage/core_storage.dart';
+import 'package:core_network/core_network.dart';
 
 class AuthLocalDataSource {
   const AuthLocalDataSource({
@@ -6,7 +6,7 @@ class AuthLocalDataSource {
     required this.clearCachedData,
   });
 
-  final SecureTokenStore tokenStore;
+  final TokenStore tokenStore;
   final Future<void> Function() clearCachedData;
 
   Future<String?> readAccessToken() => tokenStore.readAccessToken();
