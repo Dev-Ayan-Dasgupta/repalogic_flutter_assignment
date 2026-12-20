@@ -4,6 +4,19 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase config is provided per build environment. Keep local builds usable
+// when credentials are absent; FlutterFire activates Firebase builds when a
+// google-services.json is present.
+val hasFirebaseConfig = listOf(
+    file("google-services.json"),
+    file("src/dev/google-services.json"),
+    file("src/prod/google-services.json"),
+).any { it.exists() }
+if (hasFirebaseConfig) {
+    pluginManager.apply("com.google.gms.google-services")
+    pluginManager.apply("com.google.firebase.crashlytics")
+}
+
 android {
     namespace = "com.repalogic.tyrios.sales"
     compileSdk = flutter.compileSdkVersion

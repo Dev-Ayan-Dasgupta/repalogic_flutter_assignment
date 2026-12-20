@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "550146352392",
+    "project_id": "repalogic-flutter-assignment",
+    "storage_bucket": "repalogic-flutter-assignment.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:550146352392:android:29e08977b4db142d2c78bd",
+        "android_client_info": {
+          "package_name": "com.repalogic.tyrios.sales"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzI-P34XU0H_v-2DC4yqKvCmN-Yz8cEJ4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
