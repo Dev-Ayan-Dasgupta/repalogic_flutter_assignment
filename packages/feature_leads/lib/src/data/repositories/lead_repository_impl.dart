@@ -1,3 +1,5 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
+
 import 'dart:developer' as developer;
 
 import 'package:core_network/core_network.dart';
@@ -11,10 +13,15 @@ import '../models/lead_model.dart';
 import '../models/lead_sync_operation_model.dart';
 
 class LeadRepositoryImpl implements LeadRepository {
-  const LeadRepositoryImpl({required this.remote, required this.local});
+  LeadRepositoryImpl({
+    required this.remote,
+    required this.local,
+    Future<bool> Function()? isOnline,
+  }) : _isOnline = isOnline ?? _deviceIsOnline;
 
   final LeadRemoteDataSource remote;
   final LeadLocalDataSource local;
+  final Future<bool> Function() _isOnline;
 
   @override
   List<Map<String, dynamic>> get conflicts => local.conflicts
@@ -48,6 +55,11 @@ class LeadRepositoryImpl implements LeadRepository {
         // version when the fresh seed falls back to v1. Matching by rep and
         // phone also migrates cache entries made before seed IDs were stable.
         if (cached != null && cached.version > serverLead.version) {
+          _demoLog(
+            'Keeping newer cached lead after backend reset '
+            'for ${serverLead.id} '
+            '(local v${cached.version}, server v${serverLead.version}).',
+          );
           serverItems.add(
             LeadModel(
               id: serverLead.id,
@@ -78,15 +90,28 @@ class LeadRepositoryImpl implements LeadRepository {
       for (final cached in cachedLeads) {
         if (!_isVisibleTo(cached, actor, query)) continue;
         final current = merged[cached.id];
-        if (current == null || cached.version > current.version) {
+        if (current != null && cached.version > current.version) {
+          merged[cached.id] = cached.toEntity();
+        } else if (current == null && query.isNotEmpty) {
+          // Search must include renamed cached leads the restarted mock no
+          // longer matches. The combined results are paginated below.
           merged[cached.id] = cached.toEntity();
         }
       }
       merged.addAll({for (final lead in pending) lead.id: lead});
+      final allItems = merged.values.toList()
+        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      final start = (page - 1) * ApiConstants.pageSize;
+      final items = query.isEmpty
+          ? allItems
+          : allItems.skip(start).take(ApiConstants.pageSize).toList();
       return LeadPage(
-        items: merged.values.toList(),
+        items: items,
         page: page,
-        hasMore: response.hasMore,
+        hasMore: query.isEmpty
+            ? response.hasMore
+            : response.hasMore ||
+                  allItems.length > start + ApiConstants.pageSize,
       );
     } on DioException catch (error) {
       if (error.response?.statusCode == 401 ||
@@ -144,6 +169,13 @@ class LeadRepositoryImpl implements LeadRepository {
     var conflictCount = 0;
     final operations = local.pendingOperations;
     _demoLog('Sync started: ${operations.length} queued operation(s).');
+    if (!await _isOnline()) {
+      _demoLog('Sync paused: device is offline; queued edits remain local.');
+      return SyncSummary(
+        synced: 0,
+        conflicts: operations.where((operation) => operation.conflict).length,
+      );
+    }
     for (final operation in operations) {
       if (operation.conflict) {
         conflictCount++;
@@ -183,6 +215,16 @@ class LeadRepositoryImpl implements LeadRepository {
     }
     _demoLog('Sync finished: $synced synced, $conflictCount conflict(s).');
     return SyncSummary(synced: synced, conflicts: conflictCount);
+  }
+
+  static Future<bool> _deviceIsOnline() async {
+    try {
+      final results = await Connectivity().checkConnectivity();
+      return results.any((result) => result != ConnectivityResult.none);
+    } on Object {
+      // Keep repository unit tests usable without a registered platform plugin.
+      return true;
+    }
   }
 
   void _demoLog(String message) {

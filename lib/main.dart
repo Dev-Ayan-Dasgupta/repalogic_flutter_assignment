@@ -58,10 +58,7 @@ Future<void> main() async {
   );
   final authRepository = AuthRepositoryImpl(
     remote: AuthRemoteDataSource(network.dio),
-    local: AuthLocalDataSource(
-      tokenStore: tokenStore,
-      clearCachedData: localStore.clear,
-    ),
+    local: AuthLocalDataSource(tokenStore: tokenStore),
   );
   final leadRepository = LeadRepositoryImpl(
     remote: LeadRemoteDataSource(network.dio),

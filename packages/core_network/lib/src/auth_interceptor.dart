@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
 
+import 'api_constants.dart';
 import 'token_store.dart';
 
 class AuthInterceptor extends Interceptor {
@@ -24,7 +25,11 @@ class AuthInterceptor extends Interceptor {
   ) async {
     if (options.extra['skipAuth'] != true) {
       final token = await tokenStore.readAccessToken();
-      if (token != null) options.headers['Authorization'] = 'Bearer $token';
+      if (token != null) {
+        options.headers['Authorization'] = 'Bearer $token';
+      } else {
+        _demoLog('Authenticated request has no saved access token.');
+      }
     }
     handler.next(options);
   }
@@ -63,6 +68,10 @@ class AuthInterceptor extends Interceptor {
       );
       handler.resolve(response);
     } catch (retryError) {
+      _demoLog(
+        'Request retry after token refresh failed with HTTP '
+        '${retryError is DioException ? retryError.response?.statusCode : 'unknown'}.',
+      );
       handler.next(retryError is DioException ? retryError : err);
     }
   }
@@ -76,20 +85,38 @@ class AuthInterceptor extends Interceptor {
     try {
       final refreshToken = await tokenStore.readRefreshToken();
       if (refreshToken == null) throw StateError('No refresh token');
-      final response = await dio.post<Map<String, dynamic>>(
-        '/auth/refresh',
-        data: {'refreshToken': refreshToken},
-        options: Options(extra: const {'skipAuth': true}),
-      );
-      final accessToken = response.data!['accessToken'] as String;
-      final newRefreshToken = response.data!['refreshToken'] as String;
-      await tokenStore.saveTokens(
-        accessToken: accessToken,
-        refreshToken: newRefreshToken,
-      );
-      _demoLog('Token refresh succeeded; retrying the original request.');
-      completer.complete(accessToken);
-      return accessToken;
+      for (var attempt = 0; ; attempt++) {
+        try {
+          final response = await dio.post<Map<String, dynamic>>(
+            '/auth/refresh',
+            data: {'refreshToken': refreshToken},
+            options: Options(extra: const {'skipAuth': true}),
+          );
+          final accessToken = response.data!['accessToken'] as String;
+          final newRefreshToken = response.data!['refreshToken'] as String;
+          await tokenStore.saveTokens(
+            accessToken: accessToken,
+            refreshToken: newRefreshToken,
+          );
+          _demoLog('Token refresh succeeded; retrying the original request.');
+          completer.complete(accessToken);
+          return accessToken;
+        } on DioException catch (error) {
+          final isTransient =
+              error.response == null ||
+              (error.response?.statusCode ?? 0) >= 500;
+          if (!isTransient || attempt >= ApiConstants.transientRequestRetries) {
+            rethrow;
+          }
+          _demoLog(
+            'Token refresh hit a transient error; retrying '
+            '(${attempt + 1}/${ApiConstants.transientRequestRetries}).',
+          );
+          await Future<void>.delayed(
+            Duration(milliseconds: 150 * (attempt + 1)),
+          );
+        }
+      }
     } catch (_) {
       completer.complete(null);
       rethrow;

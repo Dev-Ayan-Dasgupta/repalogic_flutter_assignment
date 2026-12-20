@@ -36,10 +36,7 @@ void main() {
     authCubit = AuthCubit(
       AuthRepositoryImpl(
         remote: AuthRemoteDataSource(network.dio),
-        local: AuthLocalDataSource(
-          tokenStore: tokenStore,
-          clearCachedData: localStore.clear,
-        ),
+        local: AuthLocalDataSource(tokenStore: tokenStore),
       ),
     );
     final repository = LeadRepositoryImpl(
@@ -80,6 +77,20 @@ void main() {
       localStore.cachedLeads.map((lead) => lead['name']),
       contains('Offline Test Lead'),
     );
+
+    await authCubit.logout();
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'manager@tyrios.test',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'Pass@123');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leads'), findsOneWidget);
+    expect(find.text('Offline Test Lead'), findsOneWidget);
+    expect(queue.values, hasLength(1));
+
     connectivity.setOnline();
     await tester.pumpAndSettle(const Duration(seconds: 1));
 

@@ -1,13 +1,9 @@
 import 'package:core_network/core_network.dart';
 
 class AuthLocalDataSource {
-  const AuthLocalDataSource({
-    required this.tokenStore,
-    required this.clearCachedData,
-  });
+  const AuthLocalDataSource({required this.tokenStore});
 
   final TokenStore tokenStore;
-  final Future<void> Function() clearCachedData;
 
   Future<String?> readAccessToken() => tokenStore.readAccessToken();
   Future<String?> readRefreshToken() => tokenStore.readRefreshToken();
@@ -19,8 +15,7 @@ class AuthLocalDataSource {
     refreshToken: refreshToken,
   );
 
-  Future<void> clearSession() async {
-    await tokenStore.clearTokens();
-    await clearCachedData();
-  }
+  // Keep cached leads and queued edits across sign-out so offline work is not
+  // lost when switching accounts. The repository filters cached leads by actor.
+  Future<void> clearSession() => tokenStore.clearTokens();
 }

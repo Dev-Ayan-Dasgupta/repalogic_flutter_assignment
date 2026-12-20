@@ -37,6 +37,28 @@ void main() {
     expect(store.accessToken, 'fresh-access');
     expect(expired, 0);
   });
+
+  test('a transient refresh failure is retried before giving up', () async {
+    final store = _MemoryTokenStore()
+      ..accessToken = 'expired'
+      ..refreshToken = 'refresh-old';
+    final adapter = _RefreshAdapter(refreshFailures: 1);
+    final dio = Dio(BaseOptions(baseUrl: 'https://test.local'))
+      ..httpClientAdapter = adapter;
+    dio.interceptors.add(
+      AuthInterceptor(
+        dio: dio,
+        tokenStore: store,
+        onSessionExpired: () async {},
+      ),
+    );
+
+    final response = await dio.get<Map<String, dynamic>>('/leads');
+
+    expect(response.data?['ok'], true);
+    expect(adapter.refreshCalls, 2);
+    expect(store.accessToken, 'fresh-access');
+  });
 }
 
 class _MemoryTokenStore implements TokenStore {
@@ -63,6 +85,9 @@ class _MemoryTokenStore implements TokenStore {
 }
 
 class _RefreshAdapter implements HttpClientAdapter {
+  _RefreshAdapter({this.refreshFailures = 0});
+
+  int refreshFailures;
   var refreshCalls = 0;
   @override
   Future<ResponseBody> fetch(
@@ -72,6 +97,16 @@ class _RefreshAdapter implements HttpClientAdapter {
   ) async {
     if (options.path == '/auth/refresh') {
       refreshCalls++;
+      if (refreshFailures > 0) {
+        refreshFailures--;
+        return ResponseBody.fromString(
+          jsonEncode({'message': 'temporary refresh failure'}),
+          500,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+          },
+        );
+      }
       await Future<void>.delayed(const Duration(milliseconds: 20));
       return ResponseBody.fromString(
         jsonEncode({

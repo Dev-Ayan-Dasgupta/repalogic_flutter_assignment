@@ -83,8 +83,12 @@ class _LeadListScreenState extends State<LeadListScreen> {
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () async {
-            await context.push('/leads/new');
-            if (mounted) _cubit.load(refresh: true);
+            final saved = await context.push<bool>('/leads/new');
+            if (mounted && saved == true) {
+              _search.clear();
+              setState(() => _statusFilter = null);
+              await _cubit.load(refresh: true, query: '');
+            }
           },
           icon: const Icon(Icons.add),
           label: Text(strings.newLead),

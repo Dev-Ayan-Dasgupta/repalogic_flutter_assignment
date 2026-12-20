@@ -133,7 +133,7 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
         isNew: old == null,
       );
       await widget.repository.syncPending(widget.actor);
-      if (mounted) context.pop();
+      if (mounted) context.pop(true);
     } on ValidationFailure {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

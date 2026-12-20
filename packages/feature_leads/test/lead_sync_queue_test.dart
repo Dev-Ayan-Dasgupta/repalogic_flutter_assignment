@@ -124,6 +124,31 @@ void main() {
     expect(written['name'], 'Edited while offline');
   });
 
+  test(
+    'normal pagination keeps the server page without skipping it twice',
+    () async {
+      final leads = _MockBox();
+      final queue = _MockBox();
+      when(() => leads.values).thenReturn(const []);
+      when(() => leads.put(any(), any())).thenAnswer((_) async {});
+      when(() => queue.values).thenReturn(const []);
+      final dio = Dio(BaseOptions(baseUrl: 'https://test.local'))
+        ..httpClientAdapter = _OlderServerLeadAdapter();
+      final repository = LeadRepositoryImpl(
+        remote: LeadRemoteDataSource(dio),
+        local: LeadLocalDataSource(LeadLocalStore(leads: leads, queue: queue)),
+      );
+
+      final page = await repository.getLeads(
+        actor: const LeadActor(email: 'rep1@tyrios.test', isManager: false),
+        page: 2,
+      );
+
+      expect(page.items, hasLength(1));
+      expect(page.items.single.name, 'Retail customer 1');
+    },
+  );
+
   test('a rep cannot queue a Won lead from the data layer', () async {
     final leads = _MockBox();
     final queue = _MockBox();
@@ -153,6 +178,44 @@ void main() {
       throwsA(isA<ValidationFailure>()),
     );
     verifyNever(() => leads.put(any(), any()));
+    verifyNever(() => queue.put(any(), any()));
+  });
+
+  test('offline sync keeps the queued edit for a later reconnect', () async {
+    final leads = _MockBox();
+    final queue = _MockBox();
+    const operation = {
+      'operationId': 'edit:demo-lead-29',
+      'type': 'edit',
+      'conflict': false,
+      'attempts': 0,
+      'payload': {
+        'id': 'demo-lead-29',
+        'name': 'Tom Cruise',
+        'company': 'Store 29',
+        'phone': '9876510028',
+        'status': 'contacted',
+        'assignedTo': 'rep1@tyrios.test',
+        'version': 1,
+        'updatedAt': '2026-01-01T00:00:00Z',
+      },
+    };
+    when(() => queue.values).thenReturn([operation]);
+    final repository = LeadRepositoryImpl(
+      remote: LeadRemoteDataSource(
+        Dio(BaseOptions(baseUrl: 'https://test.local')),
+      ),
+      local: LeadLocalDataSource(LeadLocalStore(leads: leads, queue: queue)),
+      isOnline: () async => false,
+    );
+
+    final summary = await repository.syncPending(
+      const LeadActor(email: 'manager@tyrios.test', isManager: true),
+    );
+
+    expect(summary.synced, 0);
+    expect(summary.conflicts, 0);
+    verifyNever(() => queue.delete(any()));
     verifyNever(() => queue.put(any(), any()));
   });
 
