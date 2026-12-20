@@ -30,25 +30,59 @@ class LeadRepositoryImpl implements LeadRepository {
   }) async {
     try {
       final response = await _getLeadsWithRetry(page: page, query: query);
-      final cachedById = {for (final lead in local.cachedLeads) lead.id: lead};
-      final serverItems = response.items
-          .map((serverLead) {
-            final cached = cachedById[serverLead.id];
-            // The demo server is recreated on process restart. Keep a newer local
-            // version when the freshly seeded server has fallen back to v1.
-            return cached != null && cached.version > serverLead.version
-                ? cached
-                : serverLead;
-          })
-          .toList(growable: false);
+      final cachedLeads = local.cachedLeads;
+      final cachedById = {for (final lead in cachedLeads) lead.id: lead};
+      final serverItems = <LeadModel>[];
+      for (final serverLead in response.items) {
+        var cached = cachedById[serverLead.id];
+        if (cached == null || cached.version <= serverLead.version) {
+          for (final candidate in cachedLeads) {
+            if (candidate.assignedTo == serverLead.assignedTo &&
+                candidate.phone == serverLead.phone &&
+                candidate.version > (cached?.version ?? serverLead.version)) {
+              cached = candidate;
+            }
+          }
+        }
+        // The demo server is recreated on process restart. Keep a newer local
+        // version when the fresh seed falls back to v1. Matching by rep and
+        // phone also migrates cache entries made before seed IDs were stable.
+        if (cached != null && cached.version > serverLead.version) {
+          serverItems.add(
+            LeadModel(
+              id: serverLead.id,
+              name: cached.name,
+              company: cached.company,
+              phone: cached.phone,
+              status: cached.status,
+              assignedTo: cached.assignedTo,
+              version: cached.version,
+              updatedAt: cached.updatedAt,
+            ),
+          );
+          if (cached.id != serverLead.id) {
+            await local.removeCachedLead(cached.id);
+          }
+        } else {
+          serverItems.add(serverLead);
+        }
+      }
       await local.cacheLeads(serverItems);
       final pending = local.pendingOperations
           .map((operation) => operation.lead.toEntity())
           .where((lead) => _isVisibleTo(lead, actor, query));
       final merged = <String, Lead>{
-        for (final model in serverItems) model.id: model.toEntity(),
-        for (final lead in pending) lead.id: lead,
+        for (final model in serverItems)
+          if (_isVisibleTo(model, actor, query)) model.id: model.toEntity(),
       };
+      for (final cached in cachedLeads) {
+        if (!_isVisibleTo(cached, actor, query)) continue;
+        final current = merged[cached.id];
+        if (current == null || cached.version > current.version) {
+          merged[cached.id] = cached.toEntity();
+        }
+      }
+      merged.addAll({for (final lead in pending) lead.id: lead});
       return LeadPage(
         items: merged.values.toList(),
         page: page,

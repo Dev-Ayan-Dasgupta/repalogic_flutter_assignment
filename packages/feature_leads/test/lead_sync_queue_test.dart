@@ -34,28 +34,33 @@ class _OlderServerLeadAdapter implements HttpClientAdapter {
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
-  ) async => ResponseBody.fromString(
-    jsonEncode({
-      'items': [
-        {
-          'id': 'demo-lead-1',
-          'name': 'Retail customer 1',
-          'company': 'Store 1',
-          'phone': '9876510001',
-          'status': 'new',
-          'assignedTo': 'rep1@tyrios.test',
-          'version': 1,
-          'updatedAt': '2026-01-01T00:00:00Z',
-        },
-      ],
-      'page': 1,
-      'hasMore': false,
-    }),
-    200,
-    headers: {
-      Headers.contentTypeHeader: ['application/json'],
-    },
-  );
+  ) async {
+    final query = options.queryParameters['q']?.toString().toLowerCase() ?? '';
+    return ResponseBody.fromString(
+      jsonEncode({
+        'items': query.contains('edited')
+            ? <Map<String, dynamic>>[]
+            : [
+                {
+                  'id': 'demo-lead-1',
+                  'name': 'Retail customer 1',
+                  'company': 'Store 1',
+                  'phone': '9876510001',
+                  'status': 'new',
+                  'assignedTo': 'rep1@tyrios.test',
+                  'version': 1,
+                  'updatedAt': '2026-01-01T00:00:00Z',
+                },
+              ],
+        'page': 1,
+        'hasMore': false,
+      }),
+      200,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
 
   @override
   void close({bool force = false}) {}
@@ -66,7 +71,7 @@ void main() {
     final leads = _MockBox();
     final queue = _MockBox();
     const cached = {
-      'id': 'demo-lead-1',
+      'id': 'old-random-id',
       'name': 'Edited while offline',
       'company': 'Store 1',
       'phone': '9876510001',
@@ -75,8 +80,20 @@ void main() {
       'version': 2,
       'updatedAt': '2026-01-02T00:00:00Z',
     };
-    when(() => leads.values).thenReturn([cached]);
-    when(() => leads.put(any(), any())).thenAnswer((_) async {});
+    final storedLeads = <Map<String, dynamic>>[cached];
+    when(() => leads.values).thenAnswer((_) => storedLeads);
+    when(() => leads.put(any(), any())).thenAnswer((invocation) async {
+      final value = Map<String, dynamic>.from(
+        invocation.positionalArguments[1] as Map,
+      );
+      storedLeads.removeWhere((lead) => lead['id'] == value['id']);
+      storedLeads.add(value);
+    });
+    when(() => leads.delete(any())).thenAnswer((invocation) async {
+      storedLeads.removeWhere(
+        (lead) => lead['id'] == invocation.positionalArguments.single,
+      );
+    });
     when(() => queue.values).thenReturn(const []);
     final dio = Dio(BaseOptions(baseUrl: 'https://test.local'))
       ..httpClientAdapter = _OlderServerLeadAdapter();
@@ -85,13 +102,21 @@ void main() {
       local: LeadLocalDataSource(LeadLocalStore(leads: leads, queue: queue)),
     );
 
-    final page = await repository.getLeads(
+    await repository.getLeads(
       actor: const LeadActor(email: 'rep1@tyrios.test', isManager: false),
       page: 1,
       forceRefresh: true,
     );
+    final page = await repository.getLeads(
+      actor: const LeadActor(email: 'rep1@tyrios.test', isManager: false),
+      page: 1,
+      query: 'Edited',
+      forceRefresh: true,
+    );
 
     expect(page.items.single.name, 'Edited while offline');
+    expect(page.items.single.id, 'demo-lead-1');
+    verify(() => leads.delete('old-random-id')).called(1);
     final written =
         verify(() => leads.put('demo-lead-1', captureAny())).captured.single
             as Map;

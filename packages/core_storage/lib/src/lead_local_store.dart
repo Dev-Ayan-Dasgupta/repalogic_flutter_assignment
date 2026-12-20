@@ -22,6 +22,8 @@ class LeadLocalStore {
   Future<void> cacheLead(Map<String, dynamic> lead) =>
       leads.put(lead['id'], Map<String, dynamic>.from(lead));
 
+  Future<void> removeCachedLead(String id) => leads.delete(id);
+
   List<Map<String, dynamic>> get pendingOperations => queue.values
       .whereType<Map>()
       .map((value) => Map<String, dynamic>.from(value))
@@ -29,8 +31,7 @@ class LeadLocalStore {
 
   Future<void> enqueue(Map<String, dynamic> operation) =>
       queue.put(operation['operationId'], operation);
-  Future<void> removeOperation(String operationId) =>
-      queue.delete(operationId);
+  Future<void> removeOperation(String operationId) => queue.delete(operationId);
   Future<void> clear() async {
     await leads.clear();
     await queue.clear();

@@ -15,6 +15,8 @@ class LeadLocalDataSource {
 
   Future<void> cacheLead(LeadModel lead) => _store.cacheLead(lead.toJson());
 
+  Future<void> removeCachedLead(String id) => _store.removeCachedLead(id);
+
   List<LeadSyncOperationModel> get pendingOperations => _store.pendingOperations
       .map(LeadSyncOperationModel.fromMap)
       .toList(growable: false);
