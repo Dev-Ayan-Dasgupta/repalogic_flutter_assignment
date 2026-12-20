@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:core_storage/core_storage.dart';
@@ -27,7 +28,77 @@ class _ConflictAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _OlderServerLeadAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => ResponseBody.fromString(
+    jsonEncode({
+      'items': [
+        {
+          'id': 'demo-lead-1',
+          'name': 'Retail customer 1',
+          'company': 'Store 1',
+          'phone': '9876510001',
+          'status': 'new',
+          'assignedTo': 'rep1@tyrios.test',
+          'version': 1,
+          'updatedAt': '2026-01-01T00:00:00Z',
+        },
+      ],
+      'page': 1,
+      'hasMore': false,
+    }),
+    200,
+    headers: {
+      Headers.contentTypeHeader: ['application/json'],
+    },
+  );
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
+  test('newer cached lead wins over an older restarted server seed', () async {
+    final leads = _MockBox();
+    final queue = _MockBox();
+    const cached = {
+      'id': 'demo-lead-1',
+      'name': 'Edited while offline',
+      'company': 'Store 1',
+      'phone': '9876510001',
+      'status': 'new',
+      'assignedTo': 'rep1@tyrios.test',
+      'version': 2,
+      'updatedAt': '2026-01-02T00:00:00Z',
+    };
+    when(() => leads.values).thenReturn([cached]);
+    when(() => leads.put(any(), any())).thenAnswer((_) async {});
+    when(() => queue.values).thenReturn(const []);
+    final dio = Dio(BaseOptions(baseUrl: 'https://test.local'))
+      ..httpClientAdapter = _OlderServerLeadAdapter();
+    final repository = LeadRepositoryImpl(
+      remote: LeadRemoteDataSource(dio),
+      local: LeadLocalDataSource(LeadLocalStore(leads: leads, queue: queue)),
+    );
+
+    final page = await repository.getLeads(
+      actor: const LeadActor(email: 'rep1@tyrios.test', isManager: false),
+      page: 1,
+      forceRefresh: true,
+    );
+
+    expect(page.items.single.name, 'Edited while offline');
+    final written =
+        verify(() => leads.put('demo-lead-1', captureAny())).captured.single
+            as Map;
+    expect(written['version'], 2);
+    expect(written['name'], 'Edited while offline');
+  });
+
   test('a rep cannot queue a Won lead from the data layer', () async {
     final leads = _MockBox();
     final queue = _MockBox();
