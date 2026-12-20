@@ -56,12 +56,12 @@ melos run analyze
 melos run test
 ```
 
-The CI workflow runs analysis and tests on pushes and pull requests. Tests cover token refresh, durable queue conflict handling, lead-list BLoC states, and lead-form validation.
+The CI workflow runs analysis and tests on pushes and pull requests, and builds a release APK for the Android `dev` flavor. Download the `dev-apk` artifact from a successful workflow run. Tests cover token refresh, durable queue conflict handling, lead-list BLoC states, and lead-form validation.
 
 ## Status and trade-offs
 
 Implemented: login/session restoration, role-aware lead list, search, pagination, create/edit form, local cache and queue, retry-on-reconnect, flavor setup, shared design widgets, and test/CI scaffolding.
 
-The backend is intentionally in-process and its state resets when the app process restarts. The offline lead cache and queued operations persist across restarts, but server-side demo state does not. The mock JWT is unsigned and must not be used outside this demo. iOS flavor schemes, deep links, integration tests, and a CI APK job remain follow-up work.
+The backend is intentionally in-process and its state resets when the app process restarts. The offline lead cache and queued operations persist across restarts, but server-side demo state does not. The mock JWT is unsigned and must not be used outside this demo. iOS flavor schemes, deep links, and integration-test CI remain follow-up work.
 
 AI tools were used to assist with project scaffolding and implementation. The code and trade-offs should be reviewed and understood before the CTO walkthrough.
