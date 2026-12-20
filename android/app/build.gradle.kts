@@ -12,7 +12,8 @@ val hasFirebaseConfig = listOf(
     file("src/dev/google-services.json"),
     file("src/prod/google-services.json"),
 ).any { it.exists() }
-if (hasFirebaseConfig) {
+val firebaseEnabled = System.getenv("ENABLE_FIREBASE") != "false"
+if (hasFirebaseConfig && firebaseEnabled) {
     pluginManager.apply("com.google.gms.google-services")
     pluginManager.apply("com.google.firebase.crashlytics")
 }
