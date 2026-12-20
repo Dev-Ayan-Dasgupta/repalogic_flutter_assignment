@@ -178,8 +178,9 @@ class MockApiInterceptor extends Interceptor {
       ) as Map<String, dynamic>;
       final expiry = payload['exp'] as int;
       if (payload['typ'] != expectedType ||
-          expiry <= _now().toUtc().millisecondsSinceEpoch ~/ 1000)
+          expiry <= _now().toUtc().millisecondsSinceEpoch ~/ 1000) {
         return null;
+      }
       final email = payload['sub'] as String;
       final role = payload['role'] as String;
       if (role != 'rep' && role != 'manager') return null;
@@ -250,11 +251,13 @@ class MockApiInterceptor extends Interceptor {
   ) {
     final lead = _leads[id];
     if (lead == null) throw _MockException(404, 'Lead not found');
-    if (session.role != 'manager' && lead.assignedTo != session.email)
+    if (session.role != 'manager' && lead.assignedTo != session.email) {
       throw _MockException(403, 'Not your lead');
+    }
     final data = Map<String, dynamic>.from(options.data as Map);
-    if (data['version'] != lead.version)
+    if (data['version'] != lead.version) {
       throw _MockException(409, 'Lead version is stale');
+    }
     final status = data['status'] as String? ?? lead.status;
     if (status == 'won' || status == 'lost') _requireManager(session);
     lead
@@ -268,8 +271,9 @@ class MockApiInterceptor extends Interceptor {
   }
 
   void _requireManager(({String role, String email}) session) {
-    if (session.role != 'manager')
+    if (session.role != 'manager') {
       throw _MockException(403, 'Only managers can close leads');
+    }
   }
 
   DioException _error(RequestOptions options, int status, String message) =>

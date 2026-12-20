@@ -81,7 +81,7 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
               ),
               const SizedBox(height: 14),
               DropdownButtonFormField<LeadStatus>(
-                value: _status,
+                initialValue: _status,
                 decoration: InputDecoration(labelText: strings.status),
                 items: statuses
                     .map(
@@ -134,10 +134,11 @@ class _LeadFormScreenState extends State<LeadFormScreen> {
       await widget.repository.syncPending(widget.actor);
       if (mounted) context.pop();
     } on Object {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context)!.syncConflict)),
         );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

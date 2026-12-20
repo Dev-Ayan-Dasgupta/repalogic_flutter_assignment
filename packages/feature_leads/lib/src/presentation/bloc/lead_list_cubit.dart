@@ -51,18 +51,17 @@ class LeadListState {
 }
 
 class LeadListCubit extends Cubit<LeadListState> {
-  LeadListCubit({required LeadRepository repository, required LeadActor actor})
+  LeadListCubit({required LeadRepository repository, required this.actor})
     : _repository = repository,
       _loadLeads = LoadLeadsUseCase(repository),
       _saveLead = SaveLeadUseCase(repository),
       _syncLeads = SyncLeadsUseCase(repository),
-      _actor = actor,
       super(const LeadListState());
   final LeadRepository _repository;
   final LoadLeadsUseCase _loadLeads;
   final SaveLeadUseCase _saveLead;
   final SyncLeadsUseCase _syncLeads;
-  final LeadActor _actor;
+  final LeadActor actor;
   static const _uuid = Uuid();
 
   Future<void> load({bool refresh = false, String? query}) async {
@@ -81,7 +80,7 @@ class LeadListCubit extends Cubit<LeadListState> {
     );
     try {
       final result = await _loadLeads(
-        actor: _actor,
+        actor: actor,
         page: nextPage,
         query: nextQuery,
         forceRefresh: refresh,
@@ -126,16 +125,16 @@ class LeadListCubit extends Cubit<LeadListState> {
       company: company.trim(),
       phone: phone.trim(),
       status: status,
-      assignedTo: _actor.email,
+      assignedTo: actor.email,
       version: 1,
       updatedAt: now,
     );
-    await _saveLead(lead: lead, actor: _actor, isNew: true);
+    await _saveLead(lead: lead, actor: actor, isNew: true);
     emit(state.copyWith(leads: [lead, ...state.leads]));
   }
 
   Future<void> updateLead(Lead lead) async {
-    await _saveLead(lead: lead, actor: _actor, isNew: false);
+    await _saveLead(lead: lead, actor: actor, isNew: false);
     emit(
       state.copyWith(
         leads: [lead, ...state.leads.where((item) => item.id != lead.id)],
@@ -144,7 +143,7 @@ class LeadListCubit extends Cubit<LeadListState> {
   }
 
   Future<void> sync() async {
-    await _syncLeads(_actor);
+    await _syncLeads(actor);
     emit(state.copyWith(conflicts: _repository.conflicts));
     await load(refresh: true);
   }

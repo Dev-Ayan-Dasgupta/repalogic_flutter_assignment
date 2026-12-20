@@ -99,4 +99,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionExpired => 'Your session expired. Please sign in again.';
+
+  @override
+  String get loginSuccess => 'Signed in successfully.';
+
+  @override
+  String get confirmLogoutTitle => 'Sign out?';
+
+  @override
+  String get confirmLogoutMessage =>
+      'You’ll need to sign in again to access your leads.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get confirmLogout => 'Sign out';
 }

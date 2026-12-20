@@ -273,6 +273,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your session expired. Please sign in again.'**
   String get sessionExpired;
+
+  String get loginSuccess;
+  String get confirmLogoutTitle;
+  String get confirmLogoutMessage;
+  String get cancel;
+  String get confirmLogout;
 }
 
 class _AppLocalizationsDelegate

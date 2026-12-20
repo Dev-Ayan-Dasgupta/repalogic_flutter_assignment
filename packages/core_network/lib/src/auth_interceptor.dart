@@ -6,14 +6,13 @@ import 'token_store.dart';
 
 class AuthInterceptor extends Interceptor {
   AuthInterceptor({
-    required Dio dio,
-    required TokenStore tokenStore,
+    required this.dio,
+    required this.tokenStore,
     required this.onSessionExpired,
-  }) : _dio = dio,
-       _tokenStore = tokenStore;
+  });
 
-  final Dio _dio;
-  final TokenStore _tokenStore;
+  final Dio dio;
+  final TokenStore tokenStore;
   final Future<void> Function() onSessionExpired;
   Completer<String?>? _refreshCompleter;
 
@@ -23,7 +22,7 @@ class AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     if (options.extra['skipAuth'] != true) {
-      final token = await _tokenStore.readAccessToken();
+      final token = await tokenStore.readAccessToken();
       if (token != null) options.headers['Authorization'] = 'Bearer $token';
     }
     handler.next(options);
@@ -47,14 +46,14 @@ class AuthInterceptor extends Interceptor {
       token = await _refreshAccessToken();
       if (token == null) throw StateError('Refresh failed');
     } catch (_) {
-      await _tokenStore.clearTokens();
+      await tokenStore.clearTokens();
       await onSessionExpired();
       handler.next(err);
       return;
     }
 
     try {
-      final response = await _dio.fetch<dynamic>(
+      final response = await dio.fetch<dynamic>(
         request
           ..headers['Authorization'] = 'Bearer $token'
           ..extra['retried'] = true,
@@ -72,16 +71,16 @@ class AuthInterceptor extends Interceptor {
     final completer = Completer<String?>();
     _refreshCompleter = completer;
     try {
-      final refreshToken = await _tokenStore.readRefreshToken();
+      final refreshToken = await tokenStore.readRefreshToken();
       if (refreshToken == null) throw StateError('No refresh token');
-      final response = await _dio.post<Map<String, dynamic>>(
+      final response = await dio.post<Map<String, dynamic>>(
         '/auth/refresh',
         data: {'refreshToken': refreshToken},
         options: Options(extra: const {'skipAuth': true}),
       );
       final accessToken = response.data!['accessToken'] as String;
       final newRefreshToken = response.data!['refreshToken'] as String;
-      await _tokenStore.saveTokens(
+      await tokenStore.saveTokens(
         accessToken: accessToken,
         refreshToken: newRefreshToken,
       );

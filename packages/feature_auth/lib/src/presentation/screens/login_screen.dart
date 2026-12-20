@@ -17,6 +17,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  bool _loginAttempted = false;
 
   @override
   void dispose() {
@@ -28,105 +29,119 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Card(
-                elevation: 0,
-                color: Colors.white,
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.storefront_rounded,
-                          size: 42,
-                          color: AppColors.brand,
-                        ),
-                        const SizedBox(height: 22),
-                        Text(
-                          strings.loginTitle,
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          strings.appTitle,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: AppColors.muted),
-                        ),
-                        const SizedBox(height: 28),
-                        AppTextField(
-                          label: strings.email,
-                          controller: _email,
-                          keyboardType: TextInputType.emailAddress,
-                          validator: (value) =>
-                              value != null && value.contains('@')
-                              ? null
-                              : strings.requiredField,
-                        ),
-                        const SizedBox(height: 16),
-                        AppTextField(
-                          label: strings.password,
-                          controller: _password,
-                          obscureText: true,
-                          validator: (value) =>
-                              value != null && value.isNotEmpty
-                              ? null
-                              : strings.requiredField,
-                        ),
-                        const SizedBox(height: 20),
-                        BlocBuilder<AuthCubit, AuthState>(
-                          builder: (context, state) => PrimaryButton(
-                            label: strings.login,
-                            busy: state is AuthChecking,
-                            onPressed: () {
-                              if (_formKey.currentState!.validate())
-                                context.read<AuthCubit>().login(
-                                  _email.text,
-                                  _password.text,
-                                );
-                            },
+    return BlocListener<AuthCubit, AuthState>(
+      listener: (context, state) {
+        if (!_loginAttempted) return;
+        if (state is AuthSignedIn) {
+          _loginAttempted = false;
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(strings.loginSuccess)));
+        } else if (state is AuthSignedOut) {
+          _loginAttempted = false;
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Card(
+                  elevation: 0,
+                  color: Colors.white,
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.storefront_rounded,
+                            size: 42,
+                            color: AppColors.brand,
                           ),
-                        ),
-                        BlocBuilder<AuthCubit, AuthState>(
-                          builder: (context, state) =>
-                              state is AuthSignedOut && state.error != null
-                              ? Padding(
-                                  padding: const EdgeInsets.only(top: 14),
-                                  child: Text(
-                                    state.error == 'sessionExpired'
-                                        ? strings.sessionExpired
-                                        : strings.loginError,
-                                    style: const TextStyle(
-                                      color: AppColors.danger,
+                          const SizedBox(height: 22),
+                          Text(
+                            strings.loginTitle,
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            strings.appTitle,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: AppColors.muted),
+                          ),
+                          const SizedBox(height: 28),
+                          AppTextField(
+                            label: strings.email,
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            validator: (value) =>
+                                value != null && value.contains('@')
+                                ? null
+                                : strings.requiredField,
+                          ),
+                          const SizedBox(height: 16),
+                          AppTextField(
+                            label: strings.password,
+                            controller: _password,
+                            obscureText: true,
+                            validator: (value) =>
+                                value != null && value.isNotEmpty
+                                ? null
+                                : strings.requiredField,
+                          ),
+                          const SizedBox(height: 20),
+                          BlocBuilder<AuthCubit, AuthState>(
+                            builder: (context, state) => PrimaryButton(
+                              label: strings.login,
+                              busy: state is AuthChecking,
+                              onPressed: () {
+                                if (_formKey.currentState!.validate()) {
+                                  _loginAttempted = true;
+                                  context.read<AuthCubit>().login(
+                                    _email.text,
+                                    _password.text,
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                          BlocBuilder<AuthCubit, AuthState>(
+                            builder: (context, state) =>
+                                state is AuthSignedOut && state.error != null
+                                ? Padding(
+                                    padding: const EdgeInsets.only(top: 14),
+                                    child: Text(
+                                      state.error == 'sessionExpired'
+                                          ? strings.sessionExpired
+                                          : strings.loginError,
+                                      style: const TextStyle(
+                                        color: AppColors.danger,
+                                      ),
                                     ),
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          strings.demoAccountHint,
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(color: AppColors.muted),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'rep1@tyrios.test  ·  rep2@tyrios.test  ·  manager@tyrios.test',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
+                                  )
+                                : const SizedBox.shrink(),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 20),
+                          Text(
+                            strings.demoAccountHint,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(color: AppColors.muted),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'rep1@tyrios.test  ·  rep2@tyrios.test  ·  manager@tyrios.test',
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

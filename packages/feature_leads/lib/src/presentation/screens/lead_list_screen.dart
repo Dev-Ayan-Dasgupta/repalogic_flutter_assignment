@@ -22,7 +22,7 @@ class LeadListScreen extends StatefulWidget {
   });
   final LeadActor actor;
   final LeadRepository repository;
-  final VoidCallback onLogout;
+  final Future<void> Function() onLogout;
   @override
   State<LeadListScreen> createState() => _LeadListScreenState();
 }
@@ -42,8 +42,9 @@ class _LeadListScreenState extends State<LeadListScreen> {
     _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
       results,
     ) {
-      if (results.any((result) => result != ConnectivityResult.none))
+      if (results.any((result) => result != ConnectivityResult.none)) {
         _cubit.sync();
+      }
     });
   }
 
@@ -68,7 +69,7 @@ class _LeadListScreenState extends State<LeadListScreen> {
             IconButton(
               tooltip: strings.logout,
               icon: const Icon(Icons.logout_rounded),
-              onPressed: widget.onLogout,
+              onPressed: _confirmLogout,
             ),
           ],
         ),
@@ -111,7 +112,7 @@ class _LeadListScreenState extends State<LeadListScreen> {
             Expanded(
               child: BlocBuilder<LeadListCubit, LeadListState>(
                 builder: (context, state) {
-                  if (state.isOffline)
+                  if (state.isOffline) {
                     return Column(
                       children: [
                         Container(
@@ -127,6 +128,7 @@ class _LeadListScreenState extends State<LeadListScreen> {
                         Expanded(child: _content(state, strings)),
                       ],
                     );
+                  }
                   return _content(state, strings);
                 },
               ),
@@ -137,10 +139,35 @@ class _LeadListScreenState extends State<LeadListScreen> {
     );
   }
 
+  Future<void> _confirmLogout() async {
+    final strings = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.confirmLogoutTitle),
+        content: Text(strings.confirmLogoutMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(strings.confirmLogout),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await widget.onLogout();
+    }
+  }
+
   Widget _content(LeadListState state, AppLocalizations strings) {
-    if (state.status == LeadLoadStatus.loading && state.leads.isEmpty)
+    if (state.status == LeadLoadStatus.loading && state.leads.isEmpty) {
       return const Center(child: CircularProgressIndicator());
-    if (state.status == LeadLoadStatus.failure)
+    }
+    if (state.status == LeadLoadStatus.failure) {
       return RefreshIndicator(
         onRefresh: () => _cubit.load(refresh: true),
         child: ListView(
@@ -152,7 +179,8 @@ class _LeadListScreenState extends State<LeadListScreen> {
           ],
         ),
       );
-    if (state.leads.isEmpty)
+    }
+    if (state.leads.isEmpty) {
       return RefreshIndicator(
         onRefresh: () => _cubit.load(refresh: true),
         child: ListView(
@@ -161,6 +189,7 @@ class _LeadListScreenState extends State<LeadListScreen> {
           ],
         ),
       );
+    }
 
     return RefreshIndicator(
       onRefresh: () => _cubit.load(refresh: true),

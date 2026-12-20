@@ -28,5 +28,10 @@
   "loadMore": "Load more",
   "demoAccountHint": "Demo accounts · password Pass@123",
   "loginError": "Login failed. Check your details and try again.",
-  "sessionExpired": "Your session expired. Please sign in again."
+  "sessionExpired": "Your session expired. Please sign in again.",
+  "loginSuccess": "Signed in successfully.",
+  "confirmLogoutTitle": "Sign out?",
+  "confirmLogoutMessage": "You’ll need to sign in again to access your leads.",
+  "cancel": "Cancel",
+  "confirmLogout": "Sign out"
 }

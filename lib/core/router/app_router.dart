@@ -31,10 +31,11 @@ class AppRouter {
           path: '/leads',
           builder: (context, state) {
             final auth = authCubit.state;
-            if (auth is! AuthSignedIn)
+            if (auth is! AuthSignedIn) {
               return const Scaffold(
                 body: Center(child: CircularProgressIndicator()),
               );
+            }
             return LeadListScreen(
               actor: LeadActor(
                 email: auth.user.email,
@@ -49,7 +50,9 @@ class AppRouter {
           path: '/leads/new',
           builder: (context, state) {
             final auth = authCubit.state;
-            if (auth is! AuthSignedIn) return const SizedBox.shrink();
+            if (auth is! AuthSignedIn) {
+              return const SizedBox.shrink();
+            }
             return LeadFormScreen(
               actor: LeadActor(
                 email: auth.user.email,
@@ -64,8 +67,9 @@ class AppRouter {
           builder: (context, state) {
             final auth = authCubit.state;
             final lead = state.extra as Lead?;
-            if (auth is! AuthSignedIn || lead == null)
+            if (auth is! AuthSignedIn || lead == null) {
               return const SizedBox.shrink();
+            }
             return LeadFormScreen(
               actor: LeadActor(
                 email: auth.user.email,

@@ -9,17 +9,13 @@ import '../models/lead_model.dart';
 import '../models/lead_sync_operation_model.dart';
 
 class LeadRepositoryImpl implements LeadRepository {
-  const LeadRepositoryImpl({
-    required LeadRemoteDataSource remote,
-    required LeadLocalDataSource local,
-  }) : _remote = remote,
-       _local = local;
+  const LeadRepositoryImpl({required this.remote, required this.local});
 
-  final LeadRemoteDataSource _remote;
-  final LeadLocalDataSource _local;
+  final LeadRemoteDataSource remote;
+  final LeadLocalDataSource local;
 
   @override
-  List<Map<String, dynamic>> get conflicts => _local.conflicts
+  List<Map<String, dynamic>> get conflicts => local.conflicts
       .map((operation) => operation.toMap())
       .toList(growable: false);
 
@@ -31,9 +27,9 @@ class LeadRepositoryImpl implements LeadRepository {
     bool forceRefresh = false,
   }) async {
     try {
-      final response = await _remote.getLeads(page: page, query: query);
-      await _local.cacheLeads(response.items);
-      final pending = _local.pendingOperations
+      final response = await remote.getLeads(page: page, query: query);
+      await local.cacheLeads(response.items);
+      final pending = local.pendingOperations
           .map((operation) => operation.lead.toEntity())
           .where((lead) => _isVisibleTo(lead, actor, query));
       final merged = <String, Lead>{
@@ -50,7 +46,7 @@ class LeadRepositoryImpl implements LeadRepository {
           error.response?.statusCode == 403) {
         throw mapDioFailure(error);
       }
-      final cached = _local.cachedLeads
+      final cached = local.cachedLeads
           .map((model) => model.toEntity())
           .where((lead) => _isVisibleTo(lead, actor, query))
           .toList();
@@ -85,8 +81,8 @@ class LeadRepositoryImpl implements LeadRepository {
   }) async {
     _enforceRole(lead.status, actor);
     final model = LeadModel.fromEntity(lead);
-    await _local.cacheLead(model);
-    await _local.enqueue(
+    await local.cacheLead(model);
+    await local.enqueue(
       LeadSyncOperationModel(
         operationId: '${isNew ? 'create' : 'edit'}:${lead.id}',
         type: isNew ? 'create' : 'edit',
@@ -99,21 +95,21 @@ class LeadRepositoryImpl implements LeadRepository {
   Future<SyncSummary> syncPending(LeadActor actor) async {
     var synced = 0;
     var conflictCount = 0;
-    for (final operation in _local.pendingOperations) {
+    for (final operation in local.pendingOperations) {
       if (operation.conflict) {
         conflictCount++;
         continue;
       }
       try {
         final serverLead = operation.type == 'create'
-            ? await _remote.createLead(operation.lead.toJson())
-            : await _remote.updateLead(operation.lead);
-        await _local.cacheLead(serverLead);
-        await _local.removeOperation(operation.operationId);
+            ? await remote.createLead(operation.lead.toJson())
+            : await remote.updateLead(operation.lead);
+        await local.cacheLead(serverLead);
+        await local.removeOperation(operation.operationId);
         synced++;
       } on DioException catch (error) {
         if (error.response?.statusCode == 409) {
-          await _local.enqueue(
+          await local.enqueue(
             operation.copyWith(
               conflict: true,
               conflictMessage: 'Server version changed',
@@ -122,7 +118,7 @@ class LeadRepositoryImpl implements LeadRepository {
           conflictCount++;
           continue;
         }
-        await _local.enqueue(
+        await local.enqueue(
           operation.copyWith(attempts: operation.attempts + 1),
         );
         break;

@@ -2,25 +2,24 @@ import 'package:core_storage/core_storage.dart';
 
 class AuthLocalDataSource {
   const AuthLocalDataSource({
-    required SecureTokenStore tokenStore,
-    required Future<void> Function() clearCachedData,
-  }) : _tokenStore = tokenStore,
-       _clearCachedData = clearCachedData;
+    required this.tokenStore,
+    required this.clearCachedData,
+  });
 
-  final SecureTokenStore _tokenStore;
-  final Future<void> Function() _clearCachedData;
+  final SecureTokenStore tokenStore;
+  final Future<void> Function() clearCachedData;
 
-  Future<String?> readAccessToken() => _tokenStore.readAccessToken();
+  Future<String?> readAccessToken() => tokenStore.readAccessToken();
   Future<void> saveTokens({
     required String accessToken,
     required String refreshToken,
-  }) => _tokenStore.saveTokens(
+  }) => tokenStore.saveTokens(
     accessToken: accessToken,
     refreshToken: refreshToken,
   );
 
   Future<void> clearSession() async {
-    await _tokenStore.clearTokens();
-    await _clearCachedData();
+    await tokenStore.clearTokens();
+    await clearCachedData();
   }
 }
